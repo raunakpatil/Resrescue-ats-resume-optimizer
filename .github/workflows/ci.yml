@@ -3,8 +3,8 @@ name: CI
 on:
   push:
     branches: ["main"]
+  # Every pull request, whatever branch it targets, so stacked PRs (one PR based on another's branch) get CI too.
   pull_request:
-    branches: ["main"]
 
 jobs:
   build:
