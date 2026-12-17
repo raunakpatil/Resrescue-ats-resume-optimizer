@@ -1,3 +1,4 @@
+import "./pdfSetup";
 import {
   Document,
   Page,

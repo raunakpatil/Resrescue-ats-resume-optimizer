@@ -1,59 +1,117 @@
 import { callGemini } from "../utils/geminiClient";
+import { analyzeCoverage } from "../utils/keywordMatcher";
 
-export async function scoreResume(finalResume, jdAnalysis, gapAnalysis) {
-  const prompt = `You are an ATS system simulator. Score this resume against the job description exactly as modern ATS systems do.
+/**
+ * ATS scoring.
+ *
+ * The numbers are computed in code, the way a literal ATS search works: the share of the JD's
+ * exact keywords (weighted critical 3 / important 2 / bonus 1) found in the text the exported PDF
+ * shows. The "before" score runs the same check on the resume text the user uploaded, so the two
+ * are directly comparable. The model only writes the review notes and doesn't set any score
+ * that the headline depends on.
+ */
+export const SCORING_METHOD = "exact-keyword-coverage-v1";
 
-JOB ANALYSIS:
-${JSON.stringify(jdAnalysis, null, 2)}
+export function passLikelihood(score) {
+  if (typeof score !== "number") return null;
+  if (score >= 80) return "high";
+  if (score >= 60) return "medium";
+  return "low";
+}
 
-ORIGINAL RESUME SCORE (For Reference): ${gapAnalysis?.initial_match_score || 0}/100
+/** Deterministic part of the score: keyword coverage after and before, and JD skills coverage. */
+export function computeKeywordScores(finalResume, jdAnalysis, baselineText) {
+  const keywords = jdAnalysis?.ats_keywords || [];
+  const requiredSkills = [...(jdAnalysis?.required_skills || []), ...(jdAnalysis?.technical_skills || [])];
+  return {
+    after: analyzeCoverage(finalResume, keywords),
+    before:
+      typeof baselineText === "string" && baselineText.trim() ? analyzeCoverage(baselineText, keywords) : null,
+    skills: analyzeCoverage(finalResume, requiredSkills),
+  };
+}
 
-OPTIMIZED RESUME (After adding missing keywords):
-${JSON.stringify(finalResume, null, 2)}
+function cleanSubScore(value) {
+  if (!value || typeof value !== "object") return null;
+  const score = Number(value.score);
+  return {
+    ...value,
+    score: Number.isFinite(score) ? Math.max(0, Math.min(100, Math.round(score))) : null,
+  };
+}
 
-CRITICAL SCORING RULES (LIKE JOBSCAN):
-1. DUMB EXACT MATCHING: ATS systems are literal. If the JD says "React.js" and the resume says "React", that is a MISSING keyword. You must do a literal, exact string search.
-2. CONSISTENT RELATIVE SCORING: The optimized resume has been heavily tailored to include missing keywords. Your new score MUST logically reflect these improvements. If keywords were added (which they were), the new score MUST be significantly higher than the Original Resume Score.
-3. Treat the "keyword_match" and "skills_alignment" heavily in the overall_score.
+function buildReviewPrompt(finalResume, jdAnalysis, after) {
+  return `You are a senior recruiter reviewing a resume that was tailored to a job posting.
+Exact JD keyword matching has already been computed by code. Do NOT score keywords and do NOT give an overall score.
 
+TARGET ROLE: ${jdAnalysis?.job_title || "Unknown"} (${jdAnalysis?.seniority_level || "unspecified"} level)
+KEY RESPONSIBILITIES: ${(jdAnalysis?.key_responsibilities || []).join("; ") || "not listed"}
+KEYWORD RESULT (computed): ${after.matchedCount} of ${after.total} JD keywords found. Still missing: ${
+    after.missing.length > 0 ? after.missing.join(", ") : "none"
+  }
 
-Score the resume and return ONLY a valid JSON object:
+RESUME:
+${JSON.stringify(finalResume)}
+
+Return ONLY a valid JSON object (scores are 0-100):
 {
-  "overall_score": 0,
-  "breakdown": {
-    "keyword_match": {
-      "score": 0,
-      "matched_keywords": ["keywords from JD found in resume"],
-      "missing_keywords": ["critical JD keywords still missing"]
-    },
-    "skills_alignment": {
-      "score": 0,
-      "matched_skills": [],
-      "missing_required_skills": []
-    },
-    "experience_relevance": {
-      "score": 0,
-      "notes": "assessment of experience alignment"
-    },
-    "formatting_compliance": {
-      "score": 0,
-      "issues": ["any formatting concerns for ATS parsing"]
-    },
-    "content_quality": {
-      "score": 0,
-      "notes": "assessment of bullet quality, quantification, action verbs"
-    }
-  },
-  "top_3_improvements": [
-    "Most impactful remaining improvement",
-    "Second improvement",
-    "Third improvement"
-  ],
-  "ats_pass_likelihood": "high|medium|low",
+  "experience_relevance": { "score": 0, "notes": "how well the experience matches the role's responsibilities" },
+  "formatting_compliance": { "score": 0, "issues": ["anything that could trip up ATS parsing"] },
+  "content_quality": { "score": 0, "notes": "bullet quality, quantification, action verbs" },
+  "top_3_improvements": ["Most impactful remaining improvement", "Second improvement", "Third improvement"],
   "human_recruiter_appeal": "high|medium|low",
-  "estimated_ranking": "top 10%|top 25%|top 50%|below 50%",
   "verdict": "2-sentence honest assessment of this resume's chances"
 }`;
+}
 
-  return await callGemini(prompt, { jsonMode: true, temperature: 0.1 });
+export async function scoreResume(finalResume, jdAnalysis, _gapAnalysis, { baselineText } = {}) {
+  const { after, before, skills } = computeKeywordScores(finalResume, jdAnalysis, baselineText);
+
+  // The written review is optional: if the model call fails, the computed scores still stand.
+  let review = null;
+  let reviewError = null;
+  try {
+    review = await callGemini(buildReviewPrompt(finalResume, jdAnalysis, after), {
+      jsonMode: true,
+      temperature: 0.1,
+    });
+  } catch (err) {
+    reviewError = err?.message || String(err);
+  }
+
+  const improvements =
+    Array.isArray(review?.top_3_improvements) && review.top_3_improvements.length > 0
+      ? review.top_3_improvements
+      : after.missing.length > 0
+        ? [`Add the missing JD keywords: ${after.missing.slice(0, 6).join(", ")}`]
+        : [];
+
+  return {
+    scoring_method: SCORING_METHOD,
+    overall_score: after.score,
+    baseline_score: before ? before.score : null,
+    ats_pass_likelihood: passLikelihood(after.score),
+    keyword_details: after.details,
+    breakdown: {
+      keyword_match: {
+        score: after.score,
+        matched_keywords: after.matched,
+        missing_keywords: after.missing,
+        matched_count: after.matchedCount,
+        total: after.total,
+      },
+      skills_alignment: {
+        score: skills.score,
+        matched_skills: skills.matched,
+        missing_required_skills: skills.missing,
+      },
+      experience_relevance: cleanSubScore(review?.experience_relevance),
+      formatting_compliance: cleanSubScore(review?.formatting_compliance),
+      content_quality: cleanSubScore(review?.content_quality),
+    },
+    top_3_improvements: improvements,
+    human_recruiter_appeal: typeof review?.human_recruiter_appeal === "string" ? review.human_recruiter_appeal : null,
+    verdict: typeof review?.verdict === "string" ? review.verdict : null,
+    review_error: reviewError,
+  };
 }

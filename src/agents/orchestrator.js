@@ -12,6 +12,8 @@ import { runQA } from "./qaAgent";
 import { generateCoverLetter } from "./coverLetterAgent";
 import { generateInterviewTips } from "./interviewTipsAgent";
 import { generateProjectSuggestions } from "./projectSuggestions";
+import { createResumeMatcher } from "../utils/keywordMatcher";
+import { normalizeSkills, withCoreCompetencies, buildKeywordLock, restoreLockedKeywords } from "./keywordLock";
 
 export async function runOptimizationPipeline(
   jobDescription,
@@ -32,7 +34,19 @@ export async function runOptimizationPipeline(
     finalResume: null,
     coverLetter: null,
     interviewTips: null,
+    keywordLock: null, // God mode only: JD keywords held in place through page fitting and QA
     errors: [],
+  };
+
+  // God mode: put back any locked JD keyword (or the header title) that a rewriting agent dropped.
+  const keepLockedKeywords = (resume, stage) => {
+    if (!result.keywordLock) return resume;
+    const { resume: kept, restored, titleRestored } = restoreLockedKeywords(resume, result.keywordLock);
+    if (restored.length > 0 || titleRestored) {
+      result.keywordLock.restored.push({ stage, terms: restored, titleRestored });
+      console.warn(`[Keyword Lock] ${stage} dropped locked keywords; restored:`, restored);
+    }
+    return kept;
   };
 
   const steps = [
@@ -113,33 +127,57 @@ export async function runOptimizationPipeline(
     {
       id: "assembler",
       name: "Assembling Resume",
-      fn: () => Promise.resolve(assembleResume(result, optimizationMode)),
+      fn: () => {
+        const assembled = assembleResume(result, optimizationMode);
+        if (optimizationMode === "god") {
+          result.keywordLock = buildKeywordLock(
+            assembled,
+            result.jdAnalysis?.ats_keywords,
+            assembled.contact?.jobTitle
+          );
+        }
+        return Promise.resolve(assembled);
+      },
       key: "assembledResume",
       progress: 80,
     },
     {
       id: "pageFitter",
       name: "Page Fitter",
-      fn: () => fitToPage(result.assembledResume, result.jdAnalysis, result.githubData),
+      fn: async () => {
+        const fitted = await fitToPage(result.assembledResume, result.jdAnalysis, result.githubData, {
+          lockedTerms: result.keywordLock?.locked,
+        });
+        return keepLockedKeywords(fitted, "Page Fitter");
+      },
       key: "assembledResume", // Overwrite assembledResume if condensed
       progress: 85,
       requires: ["assembledResume", "jdAnalysis"],
     },
     {
-      id: "atsScorer",
-      name: "ATS Scorer",
-      fn: () => scoreResume(result.assembledResume, result.jdAnalysis, result.gapAnalysis),
-      key: "atsScore",
-      progress: 88,
-      requires: ["assembledResume", "jdAnalysis", "gapAnalysis"],
-    },
-    {
       id: "qaAgent",
       name: "QA Review",
-      fn: () => runQA(result.assembledResume, result.parsedResume, result.jdAnalysis),
+      fn: async () => {
+        const reviewed = await runQA(result.assembledResume, result.parsedResume, result.jdAnalysis, {
+          lockedTerms: result.keywordLock?.locked,
+        });
+        return keepLockedKeywords(reviewed, "QA Review");
+      },
       key: "finalResume",
-      progress: 95,
+      progress: 90,
       requires: ["assembledResume", "parsedResume", "jdAnalysis"],
+    },
+    {
+      id: "atsScorer",
+      name: "ATS Scorer",
+      // Runs after QA so the score describes the resume that actually gets exported.
+      fn: () =>
+        scoreResume(result.finalResume || result.assembledResume, result.jdAnalysis, result.gapAnalysis, {
+          baselineText: resumeText,
+        }),
+      key: "atsScore",
+      progress: 95,
+      requires: ["assembledResume", "jdAnalysis"],
     },
     {
       id: "coverLetter",
@@ -198,7 +236,7 @@ export async function runOptimizationPipeline(
   return result;
 }
 
-function assembleResume(result, optimizationMode) {
+export function assembleResume(result, optimizationMode) {
   const { parsedResume, optimizedSummary, optimizedExperience, optimizedProjects, curatedSkills } = result;
 
   if (!parsedResume) {
@@ -238,35 +276,32 @@ function assembleResume(result, optimizationMode) {
     };
   });
 
-  // Normalize skills format
-  let skills = [];
-  if (curatedSkills?.categories) {
-    skills = JSON.parse(JSON.stringify(curatedSkills.categories));
-  } else if (parsedResume.skills) {
-    skills = JSON.parse(JSON.stringify(parsedResume.skills));
-  }
+  // Skills as { name, skills } categories (copies), the shape every template prints.
+  // An object-shaped skills list (when the curator failed) is converted instead of being dropped.
+  let skills = normalizeSkills(curatedSkills?.categories || parsedResume.skills);
 
   // --- AGGRESSIVE KEYWORD INJECTION & CORE COMPETENCIES ---
   const optimizedSummaryStr = (optimizedSummary || parsedResume.summary || "").trim();
   const projects = optimizedProjects && optimizedProjects.length > 0 ? optimizedProjects : parsedResume.projects;
-  
+
   if (result.jdAnalysis && result.jdAnalysis.ats_keywords) {
     // 1. Create a powerful Core Competencies block with the top JD keywords
     const topKeywords = result.jdAnalysis.ats_keywords
       .filter(k => k.weight === "critical" || k.weight === "high")
       .map(k => k.term);
-    
-    // 2. Identify any remaining missing keywords
-    const resumeTextStr = JSON.stringify({
+
+    // 2. Identify any remaining missing keywords: whole-term matches ("Java" is not in "JavaScript")
+    //    against the text the exported PDF shows for these sections, not substrings of the raw JSON.
+    const matcher = createResumeMatcher({
       summary: optimizedSummaryStr,
       experience: optimizedExperienceArray,
-      projects: projects,
-      skills: skills
-    }).toLowerCase();
-    
+      projects,
+      skills,
+    });
+
     const missing = [];
     result.jdAnalysis.ats_keywords.forEach(kw => {
-      if (kw && kw.term && !resumeTextStr.includes(kw.term.toLowerCase())) {
+      if (kw && kw.term && !matcher.has(kw.term)) {
         missing.push(kw.term);
       }
     });
@@ -275,36 +310,17 @@ function assembleResume(result, optimizationMode) {
 
     if (allToInject.length > 0) {
       if (optimizationMode === "god") {
-        if (Array.isArray(skills)) {
-          if (skills.length > 0 && typeof skills[0] === 'object' && skills[0].name) {
-            skills = skills.filter(cat => !cat.name.match(/core competenc/i));
-            skills.unshift({ name: "Core Competencies", skills: allToInject });
-          } else if (skills.length > 0 && typeof skills[0] === 'string') {
-            skills = [...new Set([...allToInject, ...skills])];
-          } else {
-            skills.unshift({ name: "Core Competencies", skills: allToInject });
-          }
-        } else {
-           skills = [{ name: "Core Competencies", skills: allToInject }];
-        }
-      } else {
+        // God mode: Core Competencies first, with the exact JD terms
+        skills = withCoreCompetencies(skills, allToInject);
+      } else if (missing.length > 0) {
         // Pro mode: just gently insert into a keyword section or at the end
-        if (Array.isArray(skills)) {
-          if (skills.length > 0 && typeof skills[0] === 'object' && skills[0].name) {
-            let cat = skills.find(c => c.name.match(/keyword|core|competenc|other|additional|technolog/i));
-            if (!cat) cat = skills[skills.length - 1]; // fallback to the last category
-            if (cat && Array.isArray(cat.skills)) {
-              cat.skills.push(...missing);
-              cat.skills = [...new Set(cat.skills)]; // deduplicate
-            }
-          } else if (skills.length > 0 && typeof skills[0] === 'string') {
-            skills.push(...missing);
-            skills = [...new Set(skills)];
-          } else {
-            skills.push({ name: "Targeted Keywords", skills: missing });
-          }
+        const cat =
+          skills.find(c => /keyword|core|competenc|other|additional|technolog/i.test(c.name)) ||
+          skills[skills.length - 1]; // fallback to the last category
+        if (cat) {
+          cat.skills = [...new Set([...cat.skills, ...missing])]; // deduplicate
         } else {
-           skills = [{ name: "Targeted Keywords", skills: missing }];
+          skills.push({ name: "Targeted Keywords", skills: missing });
         }
       }
     }
