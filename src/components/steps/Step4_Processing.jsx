@@ -53,13 +53,19 @@ export function Step4_Processing() {
   const { apiKey, jobDescription, resumeText, optimizationMode, setStep, setResult: setGlobalResult, selectedTemplate, addHistory } = useApp();
   const {
     optimize,
+    cancel,
     isProcessing,
     agentStates,
     overallProgress,
     result,
     errors,
-    currentAgentId,
   } = useResumeOptimizer();
+
+  const handleCancel = () => {
+    cancel();
+    toast("Optimization cancelled");
+    setStep(2);
+  };
 
   const [wittyIndex, setWittyIndex] = useState(0);
   const [cardWittyIndex, setCardWittyIndex] = useState(0);
@@ -136,8 +142,16 @@ export function Step4_Processing() {
   }, [isProcessing, result]);
 
   const allDone = !isProcessing && !!result;
-  const currentIndex = agentStates.findIndex(a => a.id === currentAgentId);
-  const safeCurrentIndex = currentIndex >= 0 ? currentIndex : (allDone ? agentStates.length : 0);
+  // Several agents run at once, so the card stack follows the earliest one still working.
+  const activeIndex = agentStates.findIndex((a) => a.status === "processing");
+  const pendingIndex = agentStates.findIndex((a) => a.status === "pending");
+  const safeCurrentIndex = allDone
+    ? agentStates.length
+    : activeIndex >= 0
+      ? activeIndex
+      : pendingIndex >= 0
+        ? pendingIndex
+        : agentStates.length;
   const completedCount = agentStates.filter((a) => a.status === "complete").length;
   const totalCount = agentStates.length;
   const hasErrors = errors.length > 0;
@@ -320,9 +334,19 @@ export function Step4_Processing() {
                 style={{ width: `${overallProgress}%` }}
               />
             </div>
-            <p className="text-[var(--text-secondary)] text-[13px]">
-              {completedCount} of {totalCount} specialists finished
-            </p>
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[var(--text-secondary)] text-[13px]">
+                {completedCount} of {totalCount} specialists finished
+              </p>
+              {isProcessing && (
+                <button
+                  onClick={handleCancel}
+                  className="text-[12px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-2 transition-colors"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
           </GlassCard>
 
           <GlassCard className="p-6">

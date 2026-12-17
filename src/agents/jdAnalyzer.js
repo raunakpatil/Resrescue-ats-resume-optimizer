@@ -1,6 +1,7 @@
 import { callGemini } from "../utils/geminiClient";
+import { validateJDAnalysis } from "./validators";
 
-export async function analyzeJD(jobDescription) {
+export async function analyzeJD(jobDescription, { signal } = {}) {
   const prompt = `You are an expert talent acquisition specialist and ATS system analyst.
 Analyze the following job description and extract ALL information needed to optimize a resume for it.
 
@@ -41,5 +42,5 @@ Return ONLY a valid JSON object with this exact structure:
 
 Be thorough. Include every skill, technology, and keyword. Miss nothing.`;
 
-  return await callGemini(prompt, { jsonMode: true, temperature: 0.1 });
+  return await callGemini(prompt, { jsonMode: true, temperature: 0.1, signal, validate: validateJDAnalysis });
 }

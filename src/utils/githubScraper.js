@@ -1,4 +1,4 @@
-export async function scrapeGithub(url) {
+export async function scrapeGithub(url, { signal } = {}) {
   if (!url) return null;
 
   try {
@@ -9,7 +9,7 @@ export async function scrapeGithub(url) {
     const username = match[1];
     
     // Fetch repos
-    const response = await fetch(`https://api.github.com/users/${username}/repos?sort=updated&per_page=5`);
+    const response = await fetch(`https://api.github.com/users/${username}/repos?sort=updated&per_page=5`, { signal });
     if (!response.ok) return null;
     
     const repos = await response.json();

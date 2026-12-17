@@ -1,6 +1,7 @@
 import { callGemini } from "../utils/geminiClient";
+import { validateInterviewTips } from "./validators";
 
-export async function generateInterviewTips(finalResume, jdAnalysis, gapAnalysis) {
+export async function generateInterviewTips(finalResume, jdAnalysis, gapAnalysis, { signal } = {}) {
   const strengths = (gapAnalysis?.strengths || []).map((s) => s.area).join(", ");
   const biggestGap = gapAnalysis?.honest_assessment?.biggest_gap || "general experience";
   const responsibilities = (jdAnalysis.key_responsibilities || []).join(", ");
@@ -31,5 +32,5 @@ Return ONLY a valid JSON array:
 
 Return exactly 5 tips, one per category.`;
 
-  return await callGemini(prompt, { jsonMode: true, temperature: 0.5 });
+  return await callGemini(prompt, { jsonMode: true, temperature: 0.5, signal, validate: validateInterviewTips });
 }

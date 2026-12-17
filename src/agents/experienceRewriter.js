@@ -1,6 +1,7 @@
 import { callGemini } from "../utils/geminiClient";
+import { validateExperienceRewrite } from "./validators";
 
-export async function rewriteExperience(parsedResume, jdAnalysis, gapAnalysis, optimizationMode = "god") {
+export async function rewriteExperience(parsedResume, jdAnalysis, gapAnalysis, optimizationMode = "god", { signal } = {}) {
   const experienceToRewrite = (parsedResume.experience || []).slice(0, 4).map(exp => {
     let tenureYears = 1; // Default
     try {
@@ -33,10 +34,10 @@ JD KEYWORDS: ${allKeywords}
 POWER PHRASES FROM JD: ${powerPhrases}
 
 EXPERIENCE REWRITING STRATEGY:
-${JSON.stringify(gapAnalysis.experience_strategy || [], null, 2)}
+${JSON.stringify(gapAnalysis.experience_strategy || [])}
 
 CURRENT EXPERIENCE TO REWRITE:
-${JSON.stringify(experienceToRewrite, null, 2)}
+${JSON.stringify(experienceToRewrite)}
 
 REWRITING RULES:
 1. THE ATOS FORMULA (STRICT): Every single bullet MUST follow this formula: Action (strong verb) + Tool/Platform + Outcome + Scale/Number. No exceptions.
@@ -74,5 +75,11 @@ Return ONLY a valid JSON array with this structure:
 
 Rewrite ALL ${experienceToRewrite.length} experience entries.`;
 
-  return await callGemini(prompt, { jsonMode: true, temperature: 0.4, maxTokens: 4096 });
+  return await callGemini(prompt, {
+    jsonMode: true,
+    temperature: 0.4,
+    maxTokens: 4096,
+    signal,
+    validate: validateExperienceRewrite,
+  });
 }

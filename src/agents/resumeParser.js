@@ -1,6 +1,7 @@
 import { callGemini } from "../utils/geminiClient";
+import { validateParsedResume } from "./validators";
 
-export async function parseResume(resumeText) {
+export async function parseResume(resumeText, { signal } = {}) {
   const prompt = `You are an expert resume parser. Convert the following resume text into a clean, structured JSON object.
 Preserve ALL information — do not discard anything. Be precise with dates, titles, and details.
 
@@ -81,5 +82,5 @@ Return ONLY a valid JSON object with this exact structure:
 If a section doesn't exist in the resume, use an empty array or empty string.
 Do NOT infer or fabricate any information. Only extract what is explicitly stated.`;
 
-  return await callGemini(prompt, { jsonMode: true, temperature: 0.1 });
+  return await callGemini(prompt, { jsonMode: true, temperature: 0.1, signal, validate: validateParsedResume });
 }

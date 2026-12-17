@@ -1,5 +1,6 @@
 import { callGemini } from "../utils/geminiClient";
 import { analyzeCoverage } from "../utils/keywordMatcher";
+import { isAbortError } from "../utils/rateLimit";
 
 /**
  * ATS scoring.
@@ -64,7 +65,7 @@ Return ONLY a valid JSON object (scores are 0-100):
 }`;
 }
 
-export async function scoreResume(finalResume, jdAnalysis, _gapAnalysis, { baselineText } = {}) {
+export async function scoreResume(finalResume, jdAnalysis, _gapAnalysis, { baselineText, signal } = {}) {
   const { after, before, skills } = computeKeywordScores(finalResume, jdAnalysis, baselineText);
 
   // The written review is optional: if the model call fails, the computed scores still stand.
@@ -74,8 +75,10 @@ export async function scoreResume(finalResume, jdAnalysis, _gapAnalysis, { basel
     review = await callGemini(buildReviewPrompt(finalResume, jdAnalysis, after), {
       jsonMode: true,
       temperature: 0.1,
+      signal,
     });
   } catch (err) {
+    if (isAbortError(err)) throw err;
     reviewError = err?.message || String(err);
   }
 

@@ -1,6 +1,8 @@
 import { callGemini } from "../utils/geminiClient";
 import { createResumeMatcher } from "../utils/keywordMatcher";
 import { lockedKeywordsInstruction } from "./keywordLock";
+import { validateResumeLike } from "./validators";
+import { isAbortError } from "../utils/rateLimit";
 
 // ─────────────────────────────────────────────────
 // Virtual line estimator
@@ -84,7 +86,7 @@ function estimateLineCount(resume) {
 }
 
 // lockedTerms: God mode keywords the fitter must keep (see keywordLock.js); empty in Pro mode.
-export async function fitToPage(assembledResume, jdAnalysis, githubData, { lockedTerms = [] } = {}) {
+export async function fitToPage(assembledResume, jdAnalysis, githubData, { lockedTerms = [], signal } = {}) {
   const lockedBlock = lockedKeywordsInstruction(lockedTerms);
   const estimatedLines = estimateLineCount(assembledResume);
 
@@ -107,17 +109,16 @@ Compress it aggressively by:
 ${lockedBlock}
 Keep ALL field names and JSON structure IDENTICAL. Return ONLY valid JSON.
 
-${JSON.stringify(assembledResume, null, 2)}
+${JSON.stringify(assembledResume)}
 `;
 
     try {
-      const response = await callGemini(prompt);
-      const cleaned = response.replace(/```json/g, "").replace(/```/g, "").trim();
-      const condensed = JSON.parse(cleaned);
+      const condensed = await callGemini(prompt, { jsonMode: true, signal, validate: validateResumeLike });
       const newLines = estimateLineCount(condensed);
       console.log(`[Page Fitter] Compressed: ${estimatedLines} → ${newLines} lines.`);
       return condensed;
     } catch (err) {
+      if (isAbortError(err)) throw err;
       console.error("[Page Fitter] Compression failed:", err);
       return assembledResume;
     }
@@ -145,7 +146,7 @@ ${JSON.stringify(assembledResume, null, 2)}
 
     let githubContext = "";
     if (githubData && githubData.repos && githubData.repos.length > 0) {
-      githubContext = `\nREAL GITHUB DATA AVAILABLE: The candidate provided their GitHub. You MUST use one of these actual repositories if you need to add a project, instead of hallucinating one from scratch. Adjust the description to fit the JD keywords:\n${JSON.stringify(githubData.repos, null, 2)}\n`;
+      githubContext = `\nREAL GITHUB DATA AVAILABLE: The candidate provided their GitHub. You MUST use one of these actual repositories if you need to add a project, instead of hallucinating one from scratch. Adjust the description to fit the JD keywords:\n${JSON.stringify(githubData.repos)}\n`;
     }
 
     const prompt = `
@@ -166,17 +167,16 @@ Your goal is to mathematically maximize the amount of text so there is ZERO empt
 ${lockedBlock}
 Keep ALL field names and JSON structure IDENTICAL. Return ONLY valid JSON.
 
-${JSON.stringify(assembledResume, null, 2)}
+${JSON.stringify(assembledResume)}
 `;
 
     try {
-      const response = await callGemini(prompt);
-      const cleaned = response.replace(/```json/g, "").replace(/```/g, "").trim();
-      const expanded = JSON.parse(cleaned);
+      const expanded = await callGemini(prompt, { jsonMode: true, signal, validate: validateResumeLike });
       const newLines = estimateLineCount(expanded);
       console.log(`[Page Fitter] Expanded: ${estimatedLines} → ${newLines} lines.`);
       return expanded;
     } catch (err) {
+      if (isAbortError(err)) throw err;
       console.error("[Page Fitter] Expansion failed:", err);
       return assembledResume;
     }

@@ -1,16 +1,17 @@
 import { callGemini } from "../utils/geminiClient";
 import { lockedKeywordsInstruction } from "./keywordLock";
+import { validateResumeLike } from "./validators";
 
 // lockedTerms: God mode keywords QA must keep (see keywordLock.js); empty in Pro mode.
-export async function runQA(assembledResume, originalResume, jdAnalysis, { lockedTerms = [] } = {}) {
+export async function runQA(assembledResume, originalResume, jdAnalysis, { lockedTerms = [], signal } = {}) {
   const prompt = `You are a meticulous quality assurance specialist for a premium resume writing service.
 Perform a final review of this optimized resume for accuracy, consistency, and professionalism.
 
 ORIGINAL RESUME DATA:
-${JSON.stringify(originalResume, null, 2)}
+${JSON.stringify(originalResume)}
 
 OPTIMIZED RESUME TO REVIEW:
-${JSON.stringify(assembledResume, null, 2)}
+${JSON.stringify(assembledResume)}
 
 TARGET ROLE: ${jdAnalysis.job_title}
 
@@ -39,5 +40,11 @@ The response must be a JSON object with all resume fields PLUS:
 
 Preserve the exact structure of the assembledResume, only correct issues.`;
 
-  return await callGemini(prompt, { jsonMode: true, temperature: 0.1, maxTokens: 6000 });
+  return await callGemini(prompt, {
+    jsonMode: true,
+    temperature: 0.1,
+    maxTokens: 6000,
+    signal,
+    validate: validateResumeLike,
+  });
 }
