@@ -287,7 +287,7 @@ export function Step1_ApiKey() {
               <div className="pt-1">
                 <h2 className="text-[20px] font-bold text-[var(--text-primary)] mb-1.5">Connect Your Free Gemini API Key</h2>
                 <p className="text-[var(--text-secondary)] text-sm leading-relaxed">
-                  ResRescue uses your API key to generate insights locally in your browser. Your key is never stored or shared.
+                  ResRescue sends your API key only to Google's Gemini API. The desktop app stores it encrypted on this computer.
                 </p>
               </div>
             </div>

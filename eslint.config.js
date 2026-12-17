@@ -83,6 +83,19 @@ export default [
     },
   },
 
+  // Tests for the main-process modules (ES modules run by Vitest in Node)
+  {
+    files: ["electron/**/*.test.js"],
+    languageOptions: {
+      ecmaVersion: "latest",
+      sourceType: "module",
+      globals: { ...globals.node },
+    },
+    rules: {
+      ...js.configs.recommended.rules,
+    },
+  },
+
   // Tooling config files
   {
     files: ["*.config.js", "*.config.cjs"],
