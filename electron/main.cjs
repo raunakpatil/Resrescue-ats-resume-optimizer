@@ -140,7 +140,7 @@ function createWindow() {
       symbolColor: '#f0f0f5', // We'll need to dynamically update this based on theme later if needed
       height: 32
     },
-    title: "Raunak's ResRescue (v1.7.6)",
+    title: `Raunak's ResRescue (v${app.getVersion()})`,
     ...(app.isPackaged ? {} : { icon: path.join(__dirname, '../build/icon.png') }),
     show: true,
     backgroundColor: '#0f172a', // Safe solid fallback color to prevent GPU crash

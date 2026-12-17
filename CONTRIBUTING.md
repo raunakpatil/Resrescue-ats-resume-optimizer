@@ -41,12 +41,15 @@ This section guides you through submitting a bug report for ResRescue. Following
     ```bash
     npm install
     ```
-3.  Set up environment variables:
-    *   Copy `.env.example` to `.env.local`
-    *   Add your Google Gemini API key.
-4.  Run the development server:
+3.  Run the app in Electron (PDF parsing and job search need it):
     ```bash
-    npm run dev
+    npm run electron:dev
+    ```
+    Enter your Google Gemini API key in the app on first launch; no `.env` file is needed.
+4.  Before opening a PR, make sure lint and tests pass (CI runs both):
+    ```bash
+    npm run lint
+    npm test
     ```
 
 Thank you for contributing!
