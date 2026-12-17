@@ -10,8 +10,8 @@ const TIERS = {
 const chipBase = "px-2 py-0.5 rounded-full text-[10px] font-medium border";
 const chipClass = (section) =>
   section === "Core Competencies"
-    ? `${chipBase} bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] border-[var(--accent-primary)]/25`
-    : `${chipBase} bg-white/5 text-[var(--text-secondary)] border-white/10`;
+    ? `${chipBase} bg-(--accent-primary)/10 text-(--accent-primary) border-(--accent-primary)/25`
+    : `${chipBase} bg-white/5 text-(--text-secondary) border-white/10`;
 
 /** Every JD keyword, its tier, and the resume sections (as the PDF shows them) where it appears. */
 export function KeywordReport({ resume, keywords, restored = [] }) {
@@ -34,7 +34,7 @@ export function KeywordReport({ resume, keywords, restored = [] }) {
     <div>
       <div className="flex items-baseline justify-between gap-3 mb-3">
         <p className="section-label">Where Each Keyword Appears</p>
-        <span className="text-xs text-[var(--text-secondary)]">
+        <span className="text-xs text-(--text-secondary)">
           {coverage.matchedCount} of {coverage.total} found
         </span>
       </div>
@@ -42,7 +42,7 @@ export function KeywordReport({ resume, keywords, restored = [] }) {
       {restoredNotes.map((note) => (
         <p
           key={note.stage}
-          className="text-[11px] text-[var(--text-secondary)] mb-3 p-2.5 rounded-lg bg-[var(--accent-primary)]/5 border border-[var(--accent-primary)]/15"
+          className="text-[11px] text-(--text-secondary) mb-3 p-2.5 rounded-lg bg-(--accent-primary)/5 border border-(--accent-primary)/15"
         >
           God mode kept {note.terms.length} keyword{note.terms.length === 1 ? "" : "s"} that {note.stage} removed:{" "}
           {note.terms.join(", ")}
@@ -55,10 +55,10 @@ export function KeywordReport({ resume, keywords, restored = [] }) {
           return (
             <li
               key={row.term}
-              className="flex flex-wrap items-center gap-2 py-2 border-b border-[var(--glass-border)] last:border-0"
+              className="flex flex-wrap items-center gap-2 py-2 border-b border-(--glass-border) last:border-0"
             >
               <span
-                className={`text-sm font-medium ${row.found ? "text-[var(--text-primary)]" : "text-error"}`}
+                className={`text-sm font-medium ${row.found ? "text-(--text-primary)" : "text-error"}`}
               >
                 {row.term}
               </span>

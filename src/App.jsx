@@ -155,11 +155,11 @@ export default function App() {
         <StepContent />
         {/* Footer */}
         <footer className="border-t border-white/5 py-6 px-4 text-center">
-          <a href="https://github.com/raunakpatil" target="_blank" rel="noopener noreferrer" className="inline-block text-[14px] text-text-secondary mb-3 font-semibold hover:text-[var(--text-primary)] transition-colors group">
+          <a href="https://github.com/raunakpatil" target="_blank" rel="noopener noreferrer" className="inline-block text-[14px] text-text-secondary mb-3 font-semibold hover:text-(--text-primary) transition-colors group">
             Developed with ❤️ by <span className="text-fuchsia-400 font-bold group-hover:text-fuchsia-300 transition-colors">raunakpatil</span>
           </a>
-          <div className="text-center text-[var(--text-secondary)] text-[11px] flex flex-col items-center gap-2">
-            <div className="flex items-center gap-3 text-[10px] text-[var(--text-tertiary)] bg-white/5 px-4 py-2 rounded-full border border-white/10">
+          <div className="text-center text-(--text-secondary) text-[11px] flex flex-col items-center gap-2">
+            <div className="flex items-center gap-3 text-[10px] text-(--text-tertiary) bg-white/5 px-4 py-2 rounded-full border border-white/10">
               <span>· 100% Client-side Processing</span>
               <span>· Your data never leaves your computer</span>
               <span>· Built with care for lazy jobseekers</span>

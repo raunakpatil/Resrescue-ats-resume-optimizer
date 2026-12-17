@@ -14,7 +14,7 @@ export function BeforeAfterToggle({ before, after, label = "Summary" }) {
           id="before-after-toggle"
           onClick={() => setShowAfter((v) => !v)}
           className={`
-            relative w-12 h-6 rounded-full transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-accent-primary/50
+            relative w-12 h-6 rounded-full transition-all duration-300 focus:outline-hidden focus:ring-2 focus:ring-accent-primary/50
             ${showAfter ? "bg-accent-primary" : "bg-white/15"}
           `}
           aria-label={showAfter ? "Showing optimized version" : "Showing original version"}

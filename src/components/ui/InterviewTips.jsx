@@ -24,7 +24,7 @@ function TipCard({ tip, index }) {
         id={`interview-tip-${index}`}
       >
         <div className="flex items-start gap-3">
-          <div className={`w-8 h-8 rounded-lg ${colors.bg} border ${colors.border} flex items-center justify-center flex-shrink-0 text-sm font-bold ${colors.text}`}>
+          <div className={`w-8 h-8 rounded-lg ${colors.bg} border ${colors.border} flex items-center justify-center shrink-0 text-sm font-bold ${colors.text}`}>
             {index + 1}
           </div>
           <div className="flex-1 min-w-0">
@@ -33,7 +33,7 @@ function TipCard({ tip, index }) {
                 {tip.category}
               </span>
               <svg
-                className={`w-4 h-4 text-text-secondary flex-shrink-0 transition-transform duration-300 ${expanded ? "rotate-180" : ""}`}
+                className={`w-4 h-4 text-text-secondary shrink-0 transition-transform duration-300 ${expanded ? "rotate-180" : ""}`}
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"

@@ -59,18 +59,19 @@ Upload PDF ──► ATS Audit ──► Gap Analysis ──► Experience Rewri
 
 ## 🛠️ Technology Stack
 
-*   **Frontend UI**: React 18, Vite, TailwindCSS (v3)
+*   **Frontend UI**: React 19, Vite 8, Tailwind CSS 4
 *   **Animations**: Framer Motion (Liquid Glassmorphism Design System)
-*   **Desktop Framework**: Electron, electron-builder
+*   **Desktop Framework**: Electron 45, electron-builder
 *   **Web Scraping**: Python, JobSpy (bundled as a standalone Windows executable)
 *   **Document Generation**: `@react-pdf/renderer` (PDFs), `docx` (Word Documents)
+*   **PDF Reading**: Mozilla pdf.js (`pdfjs-dist`) for uploaded resumes and the export check
 *   **AI Engine**: `@google/generative-ai` (Gemini Flash / Flash-Lite models with automatic fallback)
 *   **Icons**: Lucide React
 
 ## 🚀 Getting Started
 
 ### Prerequisites
-*   Node.js v20 or newer (v22 recommended)
+*   Node.js v22.12 or newer (v24 recommended)
 *   A Google Gemini API Key (Grab one for free from Google AI Studio)
 
 ### Installation

@@ -8,7 +8,7 @@ import mammoth from "mammoth/mammoth.browser.js";
 import { generateDocx } from "./docxGenerator";
 import { checkTermsInText } from "./keywordMatcher";
 
-/** Text of a PDF, read with pdf-parse in the Electron main process (as uploads are). Null outside Electron. */
+/** Text of a PDF, read with pdf.js in the Electron main process (as uploads are). Null outside Electron. */
 export async function extractPdfText(blob) {
   const api = typeof window !== "undefined" ? window.electronAPI : undefined;
   if (!api?.parsePdf) return null;

@@ -3,11 +3,13 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { createRequire } from "module";
 import { renderToBuffer, Document, Page, Text } from "@react-pdf/renderer";
-import pdfParse from "pdf-parse/lib/pdf-parse.js";
 import mammoth from "mammoth";
 import { TemplateClassic } from "./TemplateClassic";
 import { generateDocx } from "../utils/docxGenerator";
 import { analyzeCoverage, checkTermsInText, createTextMatcher } from "../utils/keywordMatcher";
+
+// The same reader the desktop app uses for uploads and the export check (pdf.js in the main process)
+const { extractPdfText } = createRequire(import.meta.url)("../../electron/pdfText.cjs");
 
 // Long words that react-pdf used to hyphenate at line ends ("autho-" / "rization").
 const LONG_SENTENCE =
@@ -68,7 +70,7 @@ describe("Classic PDF export", () => {
 
   beforeAll(async () => {
     const buffer = await renderToBuffer(<TemplateClassic resumeData={resume} />);
-    pdfText = (await pdfParse(buffer)).text;
+    pdfText = await extractPdfText(buffer);
   }, 60000);
 
   // The guard for hyphenation: without pdfSetup.js this text renders "autho-\nrization" and
@@ -94,10 +96,9 @@ describe("Classic PDF export", () => {
 });
 
 describe("reading back small PDFs (main process parse-pdf)", () => {
-  // pdf-parse's pdf.js copies Node Buffers into Node's shared pool and then misreads files under 4 KB
-  // at random ("bad XRef entry"); the main process hands it a plain Uint8Array instead.
+  // The old reader (pdf-parse, pdf.js 1.10) misread PDFs under 4 KB at random ("bad XRef entry")
+  // depending on where Node's shared buffer pool happened to be.
   it("reads a small PDF every time, wherever Node's buffer pool happens to be", async () => {
-    const { toPdfParseInput } = createRequire(import.meta.url)("../../electron/validation.cjs");
     const small = await renderToBuffer(
       <Document>
         <Page>
@@ -107,13 +108,10 @@ describe("reading back small PDFs (main process parse-pdf)", () => {
     );
     expect(small.length).toBeLessThan(4096); // small enough for Node's shared pool
 
-    const input = toPdfParseInput(small);
-    expect(Buffer.isBuffer(input)).toBe(false);
-    expect([...input]).toEqual([...small]);
-
     for (let shift = 0; shift < 24; shift++) {
       Buffer.allocUnsafe(8 + shift * 40); // move the shared pool to a different position each time
-      const { text } = await pdfParse(toPdfParseInput(small));
+      const pooled = Buffer.from(small); // a small Buffer, as IPC and fs hand them over
+      const text = await extractPdfText(pooled);
       expect(checkTermsInText(text, ["Kubernetes", "Terraform"]).unreadable).toEqual([]);
     }
   });

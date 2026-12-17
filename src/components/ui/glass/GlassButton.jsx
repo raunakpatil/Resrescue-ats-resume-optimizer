@@ -1,12 +1,12 @@
 import { motion } from "framer-motion";
 
 export function GlassButton({ children, variant = "primary", className = "", ...props }) {
-  const baseClasses = "relative overflow-hidden rounded-xl font-medium flex items-center justify-center gap-2 outline-none transition-colors duration-200";
+  const baseClasses = "relative overflow-hidden rounded-xl font-medium flex items-center justify-center gap-2 outline-hidden transition-colors duration-200";
   
   const variants = {
-    primary: "bg-[var(--accent-primary)] text-white shadow-[0_4px_15px_rgba(99,102,241,0.3)] hover:bg-[var(--accent-primary-hover)] px-5 py-2.5 text-sm",
-    secondary: "bg-[var(--glass-surface)] border border-[var(--glass-border)] text-[var(--text-primary)] hover:bg-[var(--glass-surface-hover)] shadow-[inset_0_1px_0_var(--glass-highlight),var(--glass-shadow)] px-5 py-2.5 text-sm",
-    ghost: "bg-transparent text-[var(--text-secondary)] hover:bg-[var(--glass-surface)] hover:text-[var(--text-primary)] px-4 py-2 text-sm"
+    primary: "bg-(--accent-primary) text-white shadow-[0_4px_15px_rgba(99,102,241,0.3)] hover:bg-(--accent-primary-hover) px-5 py-2.5 text-sm",
+    secondary: "bg-(--glass-surface) border border-(--glass-border) text-(--text-primary) hover:bg-(--glass-surface-hover) shadow-[inset_0_1px_0_var(--glass-highlight),var(--glass-shadow)] px-5 py-2.5 text-sm",
+    ghost: "bg-transparent text-(--text-secondary) hover:bg-(--glass-surface) hover:text-(--text-primary) px-4 py-2 text-sm"
   };
 
   return (

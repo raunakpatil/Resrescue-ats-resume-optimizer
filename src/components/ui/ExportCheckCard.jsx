@@ -39,7 +39,7 @@ export function ExportCheckCard({ resumeData, keywords, loadTemplate }) {
         <ExportRow label="PDF" result={current?.pdf} />
         <ExportRow label="DOCX" result={current?.docx} />
       </div>
-      <p className="text-[11px] text-[var(--text-secondary)] mt-3 leading-relaxed">
+      <p className="text-[11px] text-(--text-secondary) mt-3 leading-relaxed">
         Reads the text back out of each file and searches it for your {terms.length} JD keywords, the way an
         ATS would.
       </p>
@@ -50,13 +50,13 @@ export function ExportCheckCard({ resumeData, keywords, loadTemplate }) {
 function ExportRow({ label, result }) {
   let icon;
   let text;
-  let tone = "text-[var(--text-secondary)]";
+  let tone = "text-(--text-secondary)";
 
   if (!result) {
-    icon = <Loader2 className="w-4 h-4 animate-spin text-[var(--text-secondary)]" />;
+    icon = <Loader2 className="w-4 h-4 animate-spin text-(--text-secondary)" />;
     text = "Checking…";
   } else if (result.status === "unavailable") {
-    icon = <Monitor className="w-4 h-4 text-[var(--text-secondary)]" />;
+    icon = <Monitor className="w-4 h-4 text-(--text-secondary)" />;
     text = "Checked in the desktop app";
   } else if (result.status === "error") {
     icon = <AlertTriangle className="w-4 h-4 text-warning" />;
@@ -77,16 +77,16 @@ function ExportRow({ label, result }) {
     <div>
       <div className="flex items-center gap-2 text-xs">
         {icon}
-        <span className="font-semibold text-[var(--text-primary)] w-10">{label}</span>
+        <span className="font-semibold text-(--text-primary) w-10">{label}</span>
         <span className={tone}>{text}</span>
       </div>
       {result?.status === "done" && result.unreadable.length > 0 && (
-        <p className="text-[11px] text-[var(--text-secondary)] mt-1 ml-6">
+        <p className="text-[11px] text-(--text-secondary) mt-1 ml-6">
           Not found in the {label}: {result.unreadable.join(", ")}
         </p>
       )}
       {result?.status === "error" && (
-        <p className="text-[11px] text-[var(--text-secondary)] mt-1 ml-6">{result.error}</p>
+        <p className="text-[11px] text-(--text-secondary) mt-1 ml-6">{result.error}</p>
       )}
     </div>
   );
