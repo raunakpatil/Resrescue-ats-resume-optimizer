@@ -1,4 +1,4 @@
-import { useApp } from "../../context/AppContext";
+import { useAppStore } from "../../store/appStore";
 
 const steps = [
   { number: 1, label: "API Key" },
@@ -9,18 +9,25 @@ const steps = [
 ];
 
 export function StepIndicator() {
-  const { currentStep } = useApp();
+  const currentStep = useAppStore((s) => s.currentStep);
 
   return (
-    <div className="flex items-center justify-center gap-0">
+    <ol className="flex items-center justify-center gap-0" aria-label="Progress">
       {steps.map((step, idx) => {
         const isCompleted = currentStep > step.number;
         const isActive = currentStep === step.number;
         const isLast = idx === steps.length - 1;
 
         return (
-          <div key={step.number} className="flex items-center">
-            <div className="flex flex-col items-center">
+          <li
+            key={step.number}
+            className="flex items-center"
+            aria-current={isActive ? "step" : undefined}
+          >
+            <span className="sr-only">
+              {`Step ${step.number}, ${step.label}${isCompleted ? ", done" : isActive ? ", current" : ""}`}
+            </span>
+            <div className="flex flex-col items-center" aria-hidden="true">
               <div
                 className={`
                   w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold
@@ -52,15 +59,16 @@ export function StepIndicator() {
             </div>
             {!isLast && (
               <div
+                aria-hidden="true"
                 className={`
                   h-px w-10 md:w-16 mx-1 mb-4 transition-all duration-500
                   ${isCompleted ? "bg-success" : "bg-white/10"}
                 `}
               />
             )}
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }

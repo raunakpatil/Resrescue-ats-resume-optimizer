@@ -36,7 +36,7 @@ export function useResumeOptimizer() {
   useEffect(() => () => controllerRef.current?.abort(), []);
 
   const optimize = useCallback(
-    async (apiKey, jobDescription, resumeText, optimizationMode = "god") => {
+    async (apiKey, jobDescription, resumeText, optimizationMode = "god", { parsedResume = null, paperSize = "A4" } = {}) => {
       controllerRef.current?.abort(); // only one run at a time
       const controller = new AbortController();
       controllerRef.current = controller;
@@ -96,7 +96,7 @@ export function useResumeOptimizer() {
           resumeText,
           optimizationMode,
           onProgress,
-          { signal: controller.signal }
+          { signal: controller.signal, parsedResume, paperSize }
         );
         if (controller.signal.aborted) return;
         setResult(pipelineResult);

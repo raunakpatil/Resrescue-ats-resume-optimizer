@@ -1,4 +1,5 @@
 import "./pdfSetup";
+import { skillCategories } from "../utils/keywordMatcher";
 import {
   Document,
   Page,
@@ -7,25 +8,21 @@ import {
   StyleSheet,
   Font,
 } from "@react-pdf/renderer";
-import font_dmsans_400 from "../assets/fonts/dmsans_400.ttf";
+
+// TrueType files (OFL) from Google Fonts, through the @expo-google-fonts packages
+import dmSans400 from "@expo-google-fonts/dm-sans/400Regular/DMSans_400Regular.ttf";
+import dmSans500 from "@expo-google-fonts/dm-sans/500Medium/DMSans_500Medium.ttf";
+import dmSans700 from "@expo-google-fonts/dm-sans/700Bold/DMSans_700Bold.ttf";
 
 Font.register({
   family: "DMSans",
   fonts: [
-    {
-      src: font_dmsans_400,
-      fontWeight: 400,
-    },
-    {
-      src: font_dmsans_400,
-      fontWeight: 500,
-    },
-    {
-      src: font_dmsans_400,
-      fontWeight: 700,
-    },
+    { src: dmSans400, fontWeight: 400 },
+    { src: dmSans500, fontWeight: 500 },
+    { src: dmSans700, fontWeight: 700 },
   ],
 });
+
 
 const BLUE = "#2563eb";
 const DARK = "#111827";
@@ -187,7 +184,7 @@ const styles = StyleSheet.create({
 
 function SkillsSection({ skills }) {
   if (!skills) return null;
-  const cats = Array.isArray(skills) ? skills : skills.categories || [];
+  const cats = skillCategories(skills);
   
   if (cats.length > 0) {
     return (
@@ -219,14 +216,14 @@ function SkillsSection({ skills }) {
   );
 }
 
-export function TemplateModern({ resumeData }) {
+export function TemplateModern({ resumeData, paperSize = "A4" }) {
   if (!resumeData) return null;
   const { contact = {}, summary, experience = [], skills, education = [], certifications = [], projects = [] } = resumeData;
-  const currentTitle = experience[0]?.title || "";
+  const currentTitle = contact.jobTitle || experience[0]?.title || "";
 
   return (
     <Document>
-      <Page size="A4" style={styles.page}>
+      <Page size={paperSize} style={styles.page}>
         <View style={styles.accentBar} />
         <View style={styles.content}>
           {/* Header */}

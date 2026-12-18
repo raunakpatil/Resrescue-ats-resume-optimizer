@@ -24,14 +24,14 @@ const styles = StyleSheet.create({
   }
 });
 
-const TemplateCoverLetter = ({ text }) => {
+const TemplateCoverLetter = ({ text, paperSize = "A4" }) => {
   if (!text) return null;
   // split text by double newline to create paragraphs
   const paragraphs = text.split('\n').filter(p => p.trim() !== '');
 
   return (
     <Document>
-      <Page size="A4" style={styles.page}>
+      <Page size={paperSize} style={styles.page}>
         {paragraphs.map((para, i) => (
           <Text key={i} style={styles.paragraph}>{para}</Text>
         ))}

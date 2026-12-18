@@ -6,7 +6,9 @@ const path = require('path')
 const fs = require('fs')
 const { execFile } = require('child_process')
 const v = require('./validation.cjs')
-const { createApiKeyStore, writeFileAtomic } = require('./apiKeyStore.cjs')
+const { createApiKeyStore } = require('./apiKeyStore.cjs')
+const { createApplicationsStore } = require('./applicationsStore.cjs')
+const { createProfileStore } = require('./profileStore.cjs')
 const { extractPdfText } = require('./pdfText.cjs')
 
 const SCRAPER_TIMEOUT_MS = 3 * 60 * 1000
@@ -26,7 +28,11 @@ function registerIpcHandlers({ appUrl }) {
     fs.mkdirSync(folder, { recursive: true })
     return folder
   }
-  const historyFile = () => path.join(resRescueFolder(), 'resume-history.json')
+  const applications = createApplicationsStore({
+    getDir: () => path.join(resRescueFolder(), 'applications'),
+    getLegacyHistoryFile: () => path.join(resRescueFolder(), 'resume-history.json'),
+  })
+  const profile = createProfileStore({ getFilePath: () => path.join(resRescueFolder(), 'profile.json') })
 
   const apiKeyStore = createApiKeyStore({
     getFilePath: () => path.join(app.getPath('userData'), 'gemini-api-key.bin'),
@@ -45,31 +51,17 @@ function registerIpcHandlers({ appUrl }) {
     }
   })
 
-  // Resume history (Documents/ResRescue/resume-history.json)
-  handle('history:load', async () => {
-    try {
-      const file = historyFile()
-      if (!fs.existsSync(file)) return []
-      const data = JSON.parse(fs.readFileSync(file, 'utf-8'))
-      return Array.isArray(data) ? data : []
-    } catch (err) {
-      console.error('Error loading history:', err)
-      return []
-    }
-  })
+  // Job applications for the tracker board (Documents/ResRescue/applications)
+  handle('applications:list', () => applications.list())
+  handle('applications:get', (id) => applications.get(id))
+  handle('applications:save', (record) => applications.save(record))
+  handle('applications:update', (id, patch) => applications.update(id, patch))
+  handle('applications:remove', (ids) => applications.remove(ids))
 
-  handle('history:save', async (historyData) => {
-    try {
-      if (!Array.isArray(historyData)) throw new Error('History must be a list')
-      const json = JSON.stringify(historyData, null, 2)
-      if (Buffer.byteLength(json) > v.MAX_HISTORY_BYTES) throw new Error('History is too large to save')
-      writeFileAtomic(historyFile(), json) // a crash mid-write can't corrupt the file
-      return true
-    } catch (err) {
-      console.error('Error saving history:', err)
-      return false
-    }
-  })
+  // Master career profile (Documents/ResRescue/profile.json)
+  handle('profile:get', () => profile.get())
+  handle('profile:set', (input) => profile.set(input))
+  handle('profile:clear', () => profile.clear())
 
   // Saves the finished resume PDF into Documents/ResRescue
   handle('save-pdf-to-disk', async (payload) => {

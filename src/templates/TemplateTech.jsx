@@ -1,4 +1,5 @@
 import "./pdfSetup";
+import { skillCategories } from "../utils/keywordMatcher";
 import {
   Document,
   Page,
@@ -7,36 +8,33 @@ import {
   StyleSheet,
   Font,
 } from "@react-pdf/renderer";
-import font_jetbrains_400 from "../assets/fonts/jetbrainsmono_400.ttf";
-import font_inter_400 from "../assets/fonts/inter_400.ttf";
+
+// TrueType files (OFL) from Google Fonts, through the @expo-google-fonts packages
+import jetbrains400 from "@expo-google-fonts/jetbrains-mono/400Regular/JetBrainsMono_400Regular.ttf";
+import jetbrains700 from "@expo-google-fonts/jetbrains-mono/700Bold/JetBrainsMono_700Bold.ttf";
+import inter400 from "@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf";
+import inter700 from "@expo-google-fonts/inter/700Bold/Inter_700Bold.ttf";
 
 Font.register({
   family: "JetBrainsMono",
   fonts: [
-    {
-      src: font_jetbrains_400,
-      fontWeight: 400,
-    },
-    {
-      src: font_jetbrains_400,
-      fontWeight: 700,
-    },
+    { src: jetbrains400, fontWeight: 400 },
+    { src: jetbrains700, fontWeight: 700 },
   ],
 });
+
+// JetBrains Mono joins "++", "//", "=>" and the like into single glyphs. Text read back out of
+// the PDF then loses them ("C++" isn't found), so contextual alternates and ligatures are off.
+const NO_CODE_LIGATURES = { calt: false, liga: false };
 
 Font.register({
   family: "Inter",
   fonts: [
-    {
-      src: font_inter_400,
-      fontWeight: 400,
-    },
-    {
-      src: font_inter_400,
-      fontWeight: 700,
-    },
+    { src: inter400, fontWeight: 400 },
+    { src: inter700, fontWeight: 700 },
   ],
 });
+
 
 const DARK_BG = "#0f172a";
 const GREEN = "#22c55e";
@@ -44,7 +42,7 @@ const DARK = "#1e293b";
 const GRAY = "#64748b";
 const LIGHT_GRAY = "#94a3b8";
 const WHITE = "#f8fafc";
-const GREEN_DIM = "#dcfce7";
+const _GREEN_DIM = "#dcfce7";
 
 const styles = StyleSheet.create({
   page: {
@@ -68,6 +66,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontFamily: "JetBrainsMono",
+    fontFeatureSettings: NO_CODE_LIGATURES,
     fontSize: 22,
     fontWeight: 700,
     color: WHITE,
@@ -78,6 +77,7 @@ const styles = StyleSheet.create({
   },
   currentTitle: {
     fontFamily: "JetBrainsMono",
+    fontFeatureSettings: NO_CODE_LIGATURES,
     fontSize: 9,
     color: GREEN,
     marginBottom: 10,
@@ -87,11 +87,13 @@ const styles = StyleSheet.create({
     color: "rgba(248,250,252,0.6)",
     marginBottom: 2,
     fontFamily: "JetBrainsMono",
+    fontFeatureSettings: NO_CODE_LIGATURES,
   },
   skillChipsTitle: {
     fontSize: 7,
     color: GREEN,
     fontFamily: "JetBrainsMono",
+    fontFeatureSettings: NO_CODE_LIGATURES,
     textTransform: "uppercase",
     letterSpacing: 1,
     marginBottom: 4,
@@ -113,6 +115,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontFamily: "JetBrainsMono",
+    fontFeatureSettings: NO_CODE_LIGATURES,
     fontSize: 7.5,
     color: GREEN,
   },
@@ -122,6 +125,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontFamily: "JetBrainsMono",
+    fontFeatureSettings: NO_CODE_LIGATURES,
     fontSize: 8,
     fontWeight: 700,
     color: GREEN,
@@ -155,6 +159,7 @@ const styles = StyleSheet.create({
   },
   expDate: {
     fontFamily: "JetBrainsMono",
+    fontFeatureSettings: NO_CODE_LIGATURES,
     fontSize: 7.5,
     color: LIGHT_GRAY,
     backgroundColor: "#f1f5f9",
@@ -174,6 +179,7 @@ const styles = StyleSheet.create({
   },
   bulletPrefix: {
     fontFamily: "JetBrainsMono",
+    fontFeatureSettings: NO_CODE_LIGATURES,
     fontSize: 7.5,
     color: GREEN,
     marginRight: 4,
@@ -190,6 +196,7 @@ const styles = StyleSheet.create({
   },
   catLabel: {
     fontFamily: "JetBrainsMono",
+    fontFeatureSettings: NO_CODE_LIGATURES,
     fontSize: 7,
     color: LIGHT_GRAY,
     marginBottom: 2,
@@ -208,6 +215,7 @@ const styles = StyleSheet.create({
   },
   skillChipText: {
     fontFamily: "JetBrainsMono",
+    fontFeatureSettings: NO_CODE_LIGATURES,
     fontSize: 7.5,
     color: DARK,
   },
@@ -224,12 +232,13 @@ const styles = StyleSheet.create({
     fontSize: 8.5,
     color: LIGHT_GRAY,
     fontFamily: "JetBrainsMono",
+    fontFeatureSettings: NO_CODE_LIGATURES,
   },
 });
 
 function HeaderSkills({ skills }) {
   if (!skills) return null;
-  const cats = Array.isArray(skills) ? skills : skills.categories || [];
+  const cats = skillCategories(skills);
   const topSkills = cats.length > 0
     ? cats[0]?.skills?.slice(0, 8) || []
     : (skills.technical || []).slice(0, 8);
@@ -250,7 +259,7 @@ function HeaderSkills({ skills }) {
 
 function FullSkillsSection({ skills }) {
   if (!skills) return null;
-  const cats = Array.isArray(skills) ? skills : skills.categories || [];
+  const cats = skillCategories(skills);
   if (cats.length > 0) {
     return (
       <View>
@@ -294,14 +303,14 @@ function FullSkillsSection({ skills }) {
   );
 }
 
-export function TemplateTech({ resumeData }) {
+export function TemplateTech({ resumeData, paperSize = "A4" }) {
   if (!resumeData) return null;
   const { contact = {}, summary, experience = [], skills, education = [], certifications = [], projects = [] } = resumeData;
-  const currentTitle = experience[0]?.title || "";
+  const currentTitle = contact.jobTitle || experience[0]?.title || "";
 
   return (
     <Document>
-      <Page size="A4" style={styles.page}>
+      <Page size={paperSize} style={styles.page}>
         {/* Two-column dark header */}
         <View style={styles.headerBand}>
           <View style={styles.headerLeft}>
@@ -430,7 +439,10 @@ export function TemplateTech({ resumeData }) {
               </View>
               {certifications.map((cert, i) => (
                 <View key={i} style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 4 }}>
-                  <Text style={[styles.expTitle, { fontSize: 9 }]}>{cert.name}</Text>
+                  <View style={{ flex: 1, paddingRight: 8 }}>
+                    <Text style={[styles.expTitle, { fontSize: 9 }]}>{cert.name}</Text>
+                    {cert.issuer ? <Text style={styles.metaText}>{cert.issuer}</Text> : null}
+                  </View>
                   <Text style={styles.metaText}>{cert.date}</Text>
                 </View>
               ))}

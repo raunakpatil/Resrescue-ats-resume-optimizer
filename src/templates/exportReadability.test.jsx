@@ -5,8 +5,9 @@ import { createRequire } from "module";
 import { renderToBuffer, Document, Page, Text } from "@react-pdf/renderer";
 import mammoth from "mammoth";
 import { TemplateClassic } from "./TemplateClassic";
+import { TEMPLATES, createResumeDocument } from "./registry";
 import { generateDocx } from "../utils/docxGenerator";
-import { analyzeCoverage, checkTermsInText, createTextMatcher } from "../utils/keywordMatcher";
+import { analyzeCoverage, checkTermsInText, createTextMatcher, getVisibleSections } from "../utils/keywordMatcher";
 
 // The same reader the desktop app uses for uploads and the export check (pdf.js in the main process)
 const { extractPdfText } = createRequire(import.meta.url)("../../electron/pdfText.cjs");
@@ -60,7 +61,8 @@ const resume = {
   projects: [
     { name: "Infra Kit", description: "Deployment tooling", bullets: ["Hidden Bullet Keyword"], technologies: ["Go"] },
   ],
-  education: [{ degree: "BSc", field: "Computer Science", institution: "State University", graduation_year: "2018" }],
+  education: [{ degree: "BSc", field: "Computer Science", institution: "State University", graduation_year: "2018", gpa: "3.9" }],
+  certifications: [{ name: "Kubestronaut Certification", issuer: "Linux Foundation", date: "Mar 2024" }],
 };
 
 const visible = analyzeCoverage(resume, keywords);
@@ -122,5 +124,47 @@ describe("DOCX export", () => {
     const blob = await generateDocx(resume);
     const { value: docxText } = await mammoth.extractRawText({ buffer: Buffer.from(await blob.arrayBuffer()) });
     expect(checkTermsInText(docxText, visible.matched).unreadable).toEqual([]);
+  });
+});
+
+// Every template must print every field the ATS score counts (getVisibleSections), so the score
+// holds whichever template is picked. Each word of each counted field has to be readable in the PDF.
+const wordsOf = (text) => [...new Set(String(text).match(/[A-Za-z0-9][A-Za-z0-9+#.]*[A-Za-z0-9+#]|[A-Za-z0-9]/g) || [])].filter((w) => w.length >= 3);
+
+describe.each(TEMPLATES.map((t) => [t.id]))("%s template", (templateId) => {
+  const texts = {};
+  const buffers = {};
+
+  beforeAll(async () => {
+    for (const paperSize of ["A4", "LETTER"]) {
+      const doc = await createResumeDocument(resume, templateId, { paperSize, dateStyle: "long" });
+      buffers[paperSize] = await renderToBuffer(doc);
+      texts[paperSize] = await extractPdfText(buffers[paperSize]);
+    }
+  }, 120000);
+
+  it("prints every field the score counts, readable by a text search", () => {
+    const pdf = createTextMatcher(texts.A4);
+    const unreadable = getVisibleSections(resume).flatMap(({ section, text }) =>
+      wordsOf(text)
+        .filter((word) => !pdf.has(word))
+        .map((word) => `${section}: ${word}`)
+    );
+    expect(unreadable).toEqual([]);
+  });
+
+  it("makes every visible JD keyword readable", () => {
+    expect(checkTermsInText(texts.A4, visible.matched).unreadable).toEqual([]);
+  });
+
+  it("shows God mode's header title, not the first job's title", () => {
+    expect(createTextMatcher(texts.A4).has("Senior Platform Engineer")).toBe(true);
+  });
+
+  it("uses the chosen paper size and date style", () => {
+    expect(buffers.A4.toString("latin1")).toMatch(/\/MediaBox \[0 0 595\.\d+ 841\.\d+\]/);
+    expect(buffers.LETTER.toString("latin1")).toMatch(/\/MediaBox \[0 0 612 792\]/);
+    expect(texts.LETTER).toContain("March 2024");
+    expect(checkTermsInText(texts.LETTER, visible.matched).unreadable).toEqual([]);
   });
 });

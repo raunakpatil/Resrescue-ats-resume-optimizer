@@ -1,4 +1,5 @@
 import "./pdfSetup";
+import { skillCategories } from "../utils/keywordMatcher";
 import {
   Document,
   Page,
@@ -7,25 +8,21 @@ import {
   StyleSheet,
   Font,
 } from "@react-pdf/renderer";
-import font_nunito_400 from "../assets/fonts/nunito_400.ttf";
+
+// TrueType files (OFL) from Google Fonts, through the @expo-google-fonts packages
+import nunito400 from "@expo-google-fonts/nunito/400Regular/Nunito_400Regular.ttf";
+import nunito600 from "@expo-google-fonts/nunito/600SemiBold/Nunito_600SemiBold.ttf";
+import nunito700 from "@expo-google-fonts/nunito/700Bold/Nunito_700Bold.ttf";
 
 Font.register({
   family: "Nunito",
   fonts: [
-    {
-      src: font_nunito_400,
-      fontWeight: 400,
-    },
-    {
-      src: font_nunito_400,
-      fontWeight: 600,
-    },
-    {
-      src: font_nunito_400,
-      fontWeight: 700,
-    },
+    { src: nunito400, fontWeight: 400 },
+    { src: nunito600, fontWeight: 600 },
+    { src: nunito700, fontWeight: 700 },
   ],
 });
+
 
 const PLUM = "#7c3aed";
 const PLUM_LIGHT = "#ede9fe";
@@ -223,7 +220,7 @@ const styles = StyleSheet.create({
 
 function SkillsSection({ skills }) {
   if (!skills) return null;
-  const cats = Array.isArray(skills) ? skills : skills.categories || [];
+  const cats = skillCategories(skills);
   if (cats.length > 0) {
     return (
       <View>
@@ -267,14 +264,14 @@ function SkillsSection({ skills }) {
   );
 }
 
-export function TemplateCreative({ resumeData }) {
+export function TemplateCreative({ resumeData, paperSize = "A4" }) {
   if (!resumeData) return null;
   const { contact = {}, summary, experience = [], skills, education = [], certifications = [], projects = [] } = resumeData;
-  const currentTitle = experience[0]?.title || "";
+  const currentTitle = contact.jobTitle || experience[0]?.title || "";
 
   return (
     <Document>
-      <Page size="A4" style={styles.page}>
+      <Page size={paperSize} style={styles.page}>
         {/* Header */}
         <View style={styles.headerArea}>
           <View style={styles.nameRow}>

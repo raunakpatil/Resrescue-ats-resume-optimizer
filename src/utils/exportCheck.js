@@ -2,10 +2,8 @@
  * Parse-back check: generate the export, read its text back the way an ATS would, and confirm the
  * JD keywords can still be found by a literal search.
  */
-import { createElement } from "react";
-import { pdf } from "@react-pdf/renderer";
 import mammoth from "mammoth/mammoth.browser.js";
-import { generateDocx } from "./docxGenerator";
+import { renderResumeDocx, renderResumePdf } from "./resumeExport";
 import { checkTermsInText } from "./keywordMatcher";
 
 /** Text of a PDF, read with pdf.js in the Electron main process (as uploads are). Null outside Electron. */
@@ -21,15 +19,15 @@ export async function extractDocxText(blob) {
 }
 
 /** { status: "done", total, readable, unreadable } or { status: "unavailable" } outside the desktop app. */
-export async function checkPdfExport(resumeData, TemplateComponent, terms) {
-  const blob = await pdf(createElement(TemplateComponent, { resumeData })).toBlob();
+export async function checkPdfExport(resumeData, templateId, settings, terms) {
+  const blob = await renderResumePdf(resumeData, templateId, settings);
   const text = await extractPdfText(blob);
   if (text == null) return { status: "unavailable" };
   return { status: "done", ...checkTermsInText(text, terms) };
 }
 
-export async function checkDocxExport(resumeData, terms) {
-  const blob = await generateDocx(resumeData);
+export async function checkDocxExport(resumeData, settings, terms) {
+  const blob = await renderResumeDocx(resumeData, settings);
   const text = await extractDocxText(blob);
   return { status: "done", ...checkTermsInText(text, terms) };
 }

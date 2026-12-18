@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 vi.mock("../utils/geminiClient", () => ({ callGemini: vi.fn() }));
 
 import { callGemini } from "../utils/geminiClient";
-import { scoreResume, passLikelihood, SCORING_METHOD } from "./atsScorer";
+import { scoreResume, passLikelihood, rescoreResume, SCORING_METHOD } from "./atsScorer";
 
 const jdAnalysis = {
   job_title: "Data Engineer",
@@ -92,5 +92,28 @@ describe("passLikelihood", () => {
     [null, null],
   ])("%s -> %s", (score, expected) => {
     expect(passLikelihood(score)).toBe(expected);
+  });
+});
+
+describe("rescoreResume", () => {
+  it("recomputes keyword and skills coverage for an edited resume and keeps the written review", async () => {
+    callGemini.mockResolvedValue({ content_quality: { score: 70, notes: "ok" }, verdict: "Solid." });
+    const original = await scoreResume(finalResume, jdAnalysis, null, { baselineText });
+
+    // The user undid the change that added Apache Airflow
+    const edited = { ...finalResume, skills: [{ name: "Core Competencies", skills: ["Python"] }] };
+    const live = rescoreResume(original, edited, jdAnalysis);
+
+    expect(live.overall_score).toBeLessThan(original.overall_score);
+    expect(live.breakdown.keyword_match.missing_keywords).toContain("Apache Airflow");
+    expect(live.breakdown.content_quality).toEqual(original.breakdown.content_quality);
+    expect(live.verdict).toBe("Solid.");
+    expect(live.baseline_score).toBe(original.baseline_score);
+    expect(rescoreResume(original, finalResume, jdAnalysis).overall_score).toBe(original.overall_score);
+  });
+
+  it("leaves scores from an older scoring method alone", () => {
+    const old = { overall_score: 88, breakdown: {} };
+    expect(rescoreResume(old, finalResume, jdAnalysis)).toBe(old);
   });
 });

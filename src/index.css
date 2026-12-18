@@ -127,7 +127,8 @@
   /* Dynamic Background for Web/Fallback */
   background-color: var(--bg-primary);
   position: relative;
-  overflow: hidden;
+  /* clip, not hidden: hidden makes this a scroll container, which stops position: sticky inside it */
+  overflow: clip;
 }
 
 @utility video-bg {

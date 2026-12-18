@@ -23,7 +23,11 @@ export async function runOptimizationPipeline(
   resumeText,
   optimizationMode,
   onProgress, // callback: (agentId, agentName, status, progress%) => void
-  { signal } = {} // AbortSignal: cancels queued steps and in-flight requests
+  {
+    signal, // AbortSignal: cancels queued steps and in-flight requests
+    parsedResume: cachedParse = null, // the saved profile's earlier parse of this exact text: skips the parser call
+    paperSize = "A4", // "A4" | "LETTER": the page the fitter fills
+  } = {}
 ) {
   const result = {
     jdAnalysis: null,
@@ -41,6 +45,7 @@ export async function runOptimizationPipeline(
     coverLetter: null,
     interviewTips: null,
     keywordLock: null, // God mode only: JD keywords held in place through page fitting and QA
+    parsedFromCache: Boolean(cachedParse), // the resume parse came from the saved profile
     errors: [],
   };
   const ctx = { signal };
@@ -67,7 +72,8 @@ export async function runOptimizationPipeline(
     {
       id: "resumeParser",
       name: "Resume Parser",
-      fn: () => parseResume(resumeText, ctx),
+      // A copy, so this run's edits can't change the cached parse
+      fn: () => (cachedParse ? Promise.resolve(structuredClone(cachedParse)) : parseResume(resumeText, ctx)),
       key: "parsedResume",
     },
     {
@@ -153,6 +159,7 @@ export async function runOptimizationPipeline(
         const fitted = await fitToPage(result.assembledResume, result.jdAnalysis, result.githubData, {
           lockedTerms: result.keywordLock?.locked,
           signal,
+          paperSize,
         });
         return keepLockedKeywords(fitted, "Page Fitter");
       },

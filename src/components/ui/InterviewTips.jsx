@@ -19,7 +19,12 @@ function TipCard({ tip, index }) {
         onClick={() => setExpanded((v) => !v)}
         role="button"
         tabIndex={0}
-        onKeyDown={(e) => e.key === "Enter" && setExpanded((v) => !v)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setExpanded((v) => !v);
+          }
+        }}
         aria-expanded={expanded}
         id={`interview-tip-${index}`}
       >
