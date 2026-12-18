@@ -1,7 +1,8 @@
 // Integration test for the exported files: render them, read the text back like an ATS would,
 // and check that every JD keyword the resume shows can be found by a literal search.
 import { describe, it, expect, beforeAll } from "vitest";
-import { renderToBuffer } from "@react-pdf/renderer";
+import { createRequire } from "module";
+import { renderToBuffer, Document, Page, Text } from "@react-pdf/renderer";
 import pdfParse from "pdf-parse/lib/pdf-parse.js";
 import mammoth from "mammoth";
 import { TemplateClassic } from "./TemplateClassic";
@@ -89,6 +90,32 @@ describe("Classic PDF export", () => {
       expect({ term, inPdf: pdf.has(term) }).toEqual({ term, inPdf: found });
     }
     expect(visible.missing).toEqual(["Hidden Bullet Keyword"]);
+  });
+});
+
+describe("reading back small PDFs (main process parse-pdf)", () => {
+  // pdf-parse's pdf.js copies Node Buffers into Node's shared pool and then misreads files under 4 KB
+  // at random ("bad XRef entry"); the main process hands it a plain Uint8Array instead.
+  it("reads a small PDF every time, wherever Node's buffer pool happens to be", async () => {
+    const { toPdfParseInput } = createRequire(import.meta.url)("../../electron/validation.cjs");
+    const small = await renderToBuffer(
+      <Document>
+        <Page>
+          <Text>Kubernetes and Terraform</Text>
+        </Page>
+      </Document>
+    );
+    expect(small.length).toBeLessThan(4096); // small enough for Node's shared pool
+
+    const input = toPdfParseInput(small);
+    expect(Buffer.isBuffer(input)).toBe(false);
+    expect([...input]).toEqual([...small]);
+
+    for (let shift = 0; shift < 24; shift++) {
+      Buffer.allocUnsafe(8 + shift * 40); // move the shared pool to a different position each time
+      const { text } = await pdfParse(toPdfParseInput(small));
+      expect(checkTermsInText(text, ["Kubernetes", "Terraform"]).unreadable).toEqual([]);
+    }
   });
 });
 

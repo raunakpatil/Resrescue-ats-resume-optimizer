@@ -2,6 +2,10 @@ import { createContext, useContext, useReducer, useEffect, useState } from "reac
 
 const AppContext = createContext(null);
 
+// Older versions kept the API key here in plain text; the desktop app now stores it encrypted.
+const LEGACY_API_KEY = "ats_api_key";
+const secureKeyStore = () => (typeof window !== "undefined" ? window.electronAPI?.apiKey : undefined);
+
 const initialState = {
   currentStep: 1,
   apiKey: "",
@@ -68,14 +72,51 @@ function appReducer(state, action) {
 
 export function AppProvider({ children }) {
   const [state, dispatch] = useReducer(appReducer, initialState, (init) => {
-    // Hydrate synchronous things only (API key)
+    // In the browser (no desktop app) the key lives in localStorage and loads synchronously
+    if (secureKeyStore()) return init;
     try {
-      const savedKey = localStorage.getItem("ats_api_key") || "";
+      const savedKey = localStorage.getItem(LEGACY_API_KEY) || "";
       return { ...init, apiKey: savedKey };
     } catch {
       return init;
     }
   });
+
+  // "secure": encrypted by the desktop app; "local": localStorage; "pending": still loading
+  const [keyStorage, setKeyStorage] = useState(() => (secureKeyStore() ? "pending" : "local"));
+
+  useEffect(() => {
+    const store = secureKeyStore();
+    if (!store) return undefined;
+    let cancelled = false;
+    (async () => {
+      let storage = "local";
+      let key = "";
+      try {
+        const saved = await store.get();
+        const legacy = localStorage.getItem(LEGACY_API_KEY) || "";
+        if (saved.available) {
+          storage = "secure";
+          key = saved.key || "";
+          if (!key && legacy) {
+            await store.set(legacy); // move a plain-text key from an older version into encrypted storage
+            key = legacy;
+          }
+          if (legacy) localStorage.removeItem(LEGACY_API_KEY);
+        } else {
+          key = legacy; // this system can't encrypt: keep the previous behaviour
+        }
+      } catch (err) {
+        console.error("Could not load the saved API key:", err);
+      }
+      if (cancelled) return;
+      dispatch({ type: "SET_API_KEY", payload: key });
+      setKeyStorage(storage);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const [historyLoaded, setHistoryLoaded] = useState(false);
 
@@ -107,7 +148,13 @@ export function AppProvider({ children }) {
   const setStep = (step) => dispatch({ type: "SET_STEP", payload: step });
   const setApiKey = (key) => {
     dispatch({ type: "SET_API_KEY", payload: key });
-    try { localStorage.setItem("ats_api_key", key); } catch {}
+    if (keyStorage === "secure") {
+      secureKeyStore()
+        .set(key)
+        .catch((err) => console.error("Could not save the API key:", err));
+    } else {
+      try { localStorage.setItem(LEGACY_API_KEY, key); } catch {}
+    }
   };
   const setJD = (jd) => dispatch({ type: "SET_JD", payload: jd });
   const setJobUrl = (url) => dispatch({ type: "SET_JOB_URL", payload: url });
@@ -152,7 +199,8 @@ export function AppProvider({ children }) {
         resetForNewJD,
       }}
     >
-      {children}
+      {/* Wait for the saved API key (a few ms over IPC) so the first screen shows it */}
+      {keyStorage === "pending" ? null : children}
     </AppContext.Provider>
   );
 }

@@ -1,6 +1,14 @@
-const { app, BrowserWindow, shell, ipcMain, nativeTheme, Menu, MenuItem, dialog } = require('electron')
+const { app, BrowserWindow, shell, nativeTheme, Menu, MenuItem, session } = require('electron')
 const path = require('path')
 const fs = require('fs')
+const { pathToFileURL } = require('url')
+const { registerIpcHandlers } = require('./ipc.cjs')
+const { secureWebPreferences, hardenSession, guardWebContents, guardAppNavigation } = require('./security.cjs')
+const { createCrashLogger } = require('./crashLog.cjs')
+
+const APP_INDEX = path.join(__dirname, '../dist/index.html')
+const APP_URL = pathToFileURL(APP_INDEX).href
+const openExternal = (url) => shell.openExternal(url)
 
 // Clear all GPU-related caches to prevent crashes after version upgrades
 const cacheDirs = ['GPUCache', 'DawnGraphiteCache', 'DawnWebGPUCache'];
@@ -8,119 +16,29 @@ const userDataPath = app.getPath('userData');
 for (const dir of cacheDirs) {
   const cachePath = path.join(userDataPath, dir);
   if (fs.existsSync(cachePath)) {
-    try { fs.rmSync(cachePath, { recursive: true, force: true }); } catch (e) { /* ignore */ }
+    try { fs.rmSync(cachePath, { recursive: true, force: true }); } catch { /* ignore */ }
   }
 }
 
+// Crash reports go to the app's logs folder (on Windows: %APPDATA%\Raunak's ResRescue\logs)
+const logCrash = createCrashLogger({ getDir: () => app.getPath('logs') })
+
 process.on('uncaughtException', (error) => {
-  const logPath = path.join(app.getPath('desktop'), 'resrescue-crash-log.txt');
-  fs.writeFileSync(logPath, `Uncaught Exception:\n${error.stack}\n`, { flag: 'a' });
+  logCrash('Uncaught exception', (error && error.stack) || String(error))
 });
 
-process.on('unhandledRejection', (reason, promise) => {
-  const logPath = path.join(app.getPath('desktop'), 'resrescue-crash-log.txt');
-  fs.writeFileSync(logPath, `Unhandled Rejection at: ${promise}\nReason: ${reason}\n`, { flag: 'a' });
+process.on('unhandledRejection', (reason) => {
+  logCrash('Unhandled rejection', (reason && reason.stack) || String(reason))
 });
 
-// IPC handler for PDF extraction
-ipcMain.handle('parse-pdf', async (event, data) => {
-  try {
-    const pdfParse = require('pdf-parse');
-    const buffer = Buffer.from(data);
-    const parsed = await pdfParse(buffer);
-    return parsed.text.trim();
-  } catch (err) {
-    console.error('PDF parsing error in main process:', err);
-    throw new Error(err.message);
-  }
-});
+registerIpcHandlers({ appUrl: APP_URL })
 
-// IPC handlers for Resume History
-ipcMain.handle('history:load', async () => {
-  try {
-    const docsPath = app.getPath('documents');
-    const folderPath = path.join(docsPath, 'ResRescue');
-    if (!fs.existsSync(folderPath)) {
-      fs.mkdirSync(folderPath, { recursive: true });
-    }
-    const filePath = path.join(folderPath, 'resume-history.json');
-    if (fs.existsSync(filePath)) {
-      const data = fs.readFileSync(filePath, 'utf-8');
-      return JSON.parse(data);
-    }
-    return [];
-  } catch (err) {
-    console.error('Error loading history:', err);
-    return [];
-  }
-});
+// Every web contents (the window, the PDF viewer...): no new windows and no <webview>
+app.on('web-contents-created', (_event, contents) => {
+  guardWebContents(contents, openExternal)
+})
 
-ipcMain.handle('history:save', async (event, historyData) => {
-  try {
-    const docsPath = app.getPath('documents');
-    const folderPath = path.join(docsPath, 'ResRescue');
-    if (!fs.existsSync(folderPath)) {
-      fs.mkdirSync(folderPath, { recursive: true });
-    }
-    const filePath = path.join(folderPath, 'resume-history.json');
-    fs.writeFileSync(filePath, JSON.stringify(historyData, null, 2), 'utf-8');
-    return true;
-  } catch (err) {
-    console.error('Error saving history:', err);
-    return false;
-  }
-});
-
-// IPC handler to save actual PDF to the ResRescue folder silently
-ipcMain.handle('save-pdf-to-disk', async (event, { buffer, filename }) => {
-  try {
-    const docsPath = app.getPath('documents');
-    const folderPath = path.join(docsPath, 'ResRescue');
-    if (!fs.existsSync(folderPath)) {
-      fs.mkdirSync(folderPath, { recursive: true });
-    }
-    const filePath = path.join(folderPath, filename);
-    fs.writeFileSync(filePath, Buffer.from(buffer));
-    return filePath;
-  } catch (err) {
-    console.error('Error saving PDF to disk:', err);
-    throw err;
-  }
-});
-
-// IPC handler for Python JobSpy
-ipcMain.handle('scrape-jobs', async (event, config) => {
-  return new Promise((resolve, reject) => {
-    const executablePath = app.isPackaged 
-      ? path.join(process.resourcesPath, 'bin', 'scraper.exe')
-      : path.join(__dirname, '..', 'bin', 'scraper.exe');
-
-    const { execFile } = require('child_process');
-    execFile(executablePath, [JSON.stringify(config)], { maxBuffer: 10 * 1024 * 1024 }, (error, stdout, stderr) => {
-      if (error) {
-        console.error('Scraper error:', error, stderr);
-        try {
-          const parsed = JSON.parse(stdout);
-          if (parsed && parsed.error) return reject(new Error(parsed.error));
-        } catch (e) {}
-        return reject(new Error(`Failed to run scraper: ${stderr || error.message}`));
-      }
-      try {
-        const parsed = JSON.parse(stdout);
-        if (parsed.error) {
-          reject(new Error(parsed.error));
-        } else {
-          resolve(parsed.jobs || []);
-        }
-      } catch (err) {
-        console.error("Failed to parse stdout:", stdout);
-        reject(new Error("Invalid response from scraper"));
-      }
-    });
-  });
-});
-
-let mainWindow = null;
+let mainWindow = null
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -128,12 +46,7 @@ function createWindow() {
     height: 860,
     minWidth: 960,
     minHeight: 640,
-    webPreferences: {
-      preload: path.join(__dirname, 'preload.cjs'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      webSecurity: false,
-    },
+    webPreferences: secureWebPreferences(path.join(__dirname, 'preload.cjs')),
     titleBarStyle: 'hidden',
     titleBarOverlay: {
       color: '#0f172a',
@@ -146,22 +59,11 @@ function createWindow() {
     backgroundColor: '#0f172a', // Safe solid fallback color to prevent GPU crash
   })
 
-  // Load the Vite-built app
-  mainWindow.loadFile(path.join(__dirname, '../dist/index.html'))
+  // The window only ever shows the app; web links open in the default browser
+  guardAppNavigation(mainWindow.webContents, { appUrl: APP_URL, openExternal })
 
-  // External Links
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('http://') || url.startsWith('https://')) {
-      shell.openExternal(url)
-    }
-    return { action: 'deny' }
-  })
-  mainWindow.webContents.on('will-navigate', (event, url) => {
-    if (!url.startsWith('file://')) {
-      event.preventDefault()
-      shell.openExternal(url)
-    }
-  })
+  // Load the Vite-built app
+  mainWindow.loadFile(APP_INDEX)
 
   // Native Context Menu for Copy/Paste
   mainWindow.webContents.on('context-menu', (event, params) => {
@@ -190,18 +92,13 @@ function createWindow() {
       mainWindow.webContents.send('window-blur')
     }
   })
-  
+
   mainWindow.on('focus', () => {
     if (!mainWindow.isDestroyed()) {
       mainWindow.webContents.send('window-focus')
     }
   })
 }
-
-// Theme IPC Handlers
-ipcMain.handle('theme:get', () => nativeTheme.shouldUseDarkColors ? 'dark' : 'light')
-ipcMain.handle('theme:set-source', (e, source) => { nativeTheme.themeSource = source; }) // 'light' | 'dark' | 'system'
-ipcMain.handle('get-prefers-reduced-motion', () => app.accessibilitySupportEnabled) // Actually, better to use standard CSS media query for prefers-reduced-motion
 
 // Watch OS Theme changes
 nativeTheme.on('updated', () => {
@@ -211,6 +108,7 @@ nativeTheme.on('updated', () => {
 })
 
 app.whenReady().then(() => {
+  hardenSession(session.defaultSession)
   createWindow()
 
   app.on('activate', () => {
