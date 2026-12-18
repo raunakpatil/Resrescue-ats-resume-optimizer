@@ -1,6 +1,7 @@
 import { callGemini } from "../utils/geminiClient";
+import { validateText } from "./validators";
 
-export async function writeSummary(parsedResume, jdAnalysis, gapAnalysis, optimizationMode = "god") {
+export async function writeSummary(parsedResume, jdAnalysis, gapAnalysis, optimizationMode = "god", { signal } = {}) {
   const expDates = (parsedResume.experience || []).map((e) => ({
     title: e.title,
     start: e.start_date,
@@ -26,7 +27,7 @@ TARGET ROLE:
 - Industry: ${jdAnalysis.industry}
 
 STRATEGY:
-${JSON.stringify(gapAnalysis.summary_strategy, null, 2)}
+${JSON.stringify(gapAnalysis.summary_strategy)}
 
 CRITICAL ATS KEYWORDS TO INCLUDE:
 ${criticalKeywords}
@@ -43,5 +44,5 @@ RULES FOR THE SUMMARY:
 
 Return ONLY the summary text. No quotes, no labels, no JSON. Just the summary paragraph.`;
 
-  return await callGemini(prompt, { temperature: 0.5, maxTokens: 500 });
+  return await callGemini(prompt, { temperature: 0.5, maxTokens: 500, signal, validate: validateText("summary") });
 }

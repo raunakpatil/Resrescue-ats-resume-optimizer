@@ -14,20 +14,26 @@ import { generateInterviewTips } from "./interviewTipsAgent";
 import { generateProjectSuggestions } from "./projectSuggestions";
 import { createResumeMatcher } from "../utils/keywordMatcher";
 import { normalizeSkills, withCoreCompetencies, buildKeywordLock, restoreLockedKeywords } from "./keywordLock";
+import { runSteps } from "./runSteps";
+
+const REWRITERS = ["summaryWriter", "experienceRewriter", "projectsRewriter", "skillsCurator"];
 
 export async function runOptimizationPipeline(
   jobDescription,
   resumeText,
   optimizationMode,
-  onProgress // callback: (agentId, agentName, status, progress%) => void
+  onProgress, // callback: (agentId, agentName, status, progress%) => void
+  { signal } = {} // AbortSignal: cancels queued steps and in-flight requests
 ) {
   const result = {
     jdAnalysis: null,
     parsedResume: null,
     githubData: null,
     gapAnalysis: null,
+    projectSuggestions: null,
     optimizedSummary: null,
     optimizedExperience: null,
+    optimizedProjects: null,
     curatedSkills: null,
     assembledResume: null,
     atsScore: null,
@@ -37,6 +43,7 @@ export async function runOptimizationPipeline(
     keywordLock: null, // God mode only: JD keywords held in place through page fitting and QA
     errors: [],
   };
+  const ctx = { signal };
 
   // God mode: put back any locked JD keyword (or the header title) that a rewriting agent dropped.
   const keepLockedKeywords = (resume, stage) => {
@@ -49,20 +56,19 @@ export async function runOptimizationPipeline(
     return kept;
   };
 
+  // Each step starts as soon as the steps in its `after` list have settled (see runSteps).
   const steps = [
     {
       id: "jdAnalyzer",
       name: "JD Analyzer",
-      fn: () => analyzeJD(jobDescription),
+      fn: () => analyzeJD(jobDescription, ctx),
       key: "jdAnalysis",
-      progress: 10,
     },
     {
       id: "resumeParser",
       name: "Resume Parser",
-      fn: () => parseResume(resumeText),
+      fn: () => parseResume(resumeText, ctx),
       key: "parsedResume",
-      progress: 20,
     },
     {
       id: "githubScraper",
@@ -70,58 +76,57 @@ export async function runOptimizationPipeline(
       fn: async () => {
         const match = resumeText.match(/github\.com\/([a-zA-Z0-9-]+)/i);
         if (!match) return null;
-        return await scrapeGithub(match[0]);
+        return await scrapeGithub(match[0], ctx);
       },
       key: "githubData",
-      progress: 25,
-    },
-
-    {
-      id: "projectSuggestions",
-      name: "Project Suggestions",
-      fn: () => generateProjectSuggestions(result.parsedResume, result.jdAnalysis),
-      key: "projectSuggestions",
-      progress: 82,
-      requires: ["parsedResume", "jdAnalysis"],
     },
     {
       id: "gapAnalyzer",
       name: "Gap Analyzer",
-      fn: () => analyzeGaps(result.parsedResume, result.jdAnalysis, result.githubData),
+      fn: () => analyzeGaps(result.parsedResume, result.jdAnalysis, result.githubData, ctx),
       key: "gapAnalysis",
-      progress: 35,
+      after: ["jdAnalyzer", "resumeParser", "githubScraper"],
+      requires: ["parsedResume", "jdAnalysis"],
+    },
+    {
+      id: "projectSuggestions",
+      name: "Project Suggestions",
+      fn: () => generateProjectSuggestions(result.parsedResume, result.jdAnalysis, ctx),
+      key: "projectSuggestions",
+      after: ["jdAnalyzer", "resumeParser"],
       requires: ["parsedResume", "jdAnalysis"],
     },
     {
       id: "summaryWriter",
       name: "Summary Writer",
-      fn: () => writeSummary(result.parsedResume, result.jdAnalysis, result.gapAnalysis, optimizationMode),
+      fn: () => writeSummary(result.parsedResume, result.jdAnalysis, result.gapAnalysis, optimizationMode, ctx),
       key: "optimizedSummary",
-      progress: 50,
+      after: ["gapAnalyzer"],
       requires: ["parsedResume", "jdAnalysis", "gapAnalysis"],
     },
     {
       id: "experienceRewriter",
       name: "Experience Rewriter",
-      fn: () => rewriteExperience(result.parsedResume, result.jdAnalysis, result.gapAnalysis, optimizationMode),
+      fn: () =>
+        rewriteExperience(result.parsedResume, result.jdAnalysis, result.gapAnalysis, optimizationMode, ctx),
       key: "optimizedExperience",
-      progress: 65,
+      after: ["gapAnalyzer"],
       requires: ["parsedResume", "jdAnalysis", "gapAnalysis"],
     },
     {
       id: "projectsRewriter",
       name: "Projects Rewriter",
-      fn: () => rewriteProjects(result.parsedResume, result.jdAnalysis, result.gapAnalysis),
+      fn: () => rewriteProjects(result.parsedResume, result.jdAnalysis, result.gapAnalysis, ctx),
       key: "optimizedProjects",
-      progress: 70,
+      after: ["gapAnalyzer"],
       requires: ["parsedResume", "jdAnalysis", "gapAnalysis"],
     },
     {
       id: "skillsCurator",
       name: "Skills Curator",
-      fn: () => curateSkills(result.parsedResume, result.jdAnalysis, result.gapAnalysis),
+      fn: () => curateSkills(result.parsedResume, result.jdAnalysis, result.gapAnalysis, ctx),
       key: "curatedSkills",
-      progress: 75,
+      after: ["gapAnalyzer"],
       requires: ["parsedResume", "jdAnalysis", "gapAnalysis"],
     },
     {
@@ -139,7 +144,7 @@ export async function runOptimizationPipeline(
         return Promise.resolve(assembled);
       },
       key: "assembledResume",
-      progress: 80,
+      after: REWRITERS,
     },
     {
       id: "pageFitter",
@@ -147,24 +152,32 @@ export async function runOptimizationPipeline(
       fn: async () => {
         const fitted = await fitToPage(result.assembledResume, result.jdAnalysis, result.githubData, {
           lockedTerms: result.keywordLock?.locked,
+          signal,
         });
         return keepLockedKeywords(fitted, "Page Fitter");
       },
       key: "assembledResume", // Overwrite assembledResume if condensed
-      progress: 85,
+      after: ["assembler"],
       requires: ["assembledResume", "jdAnalysis"],
     },
     {
       id: "qaAgent",
       name: "QA Review",
       fn: async () => {
-        const reviewed = await runQA(result.assembledResume, result.parsedResume, result.jdAnalysis, {
+        // The header title is set to the JD title on purpose (see assembleResume). Show QA the same
+        // title in the original so its "contact info preserved exactly" check doesn't revert it.
+        const original = {
+          ...result.parsedResume,
+          contact: { ...(result.parsedResume?.contact || {}), jobTitle: result.assembledResume?.contact?.jobTitle },
+        };
+        const reviewed = await runQA(result.assembledResume, original, result.jdAnalysis, {
           lockedTerms: result.keywordLock?.locked,
+          signal,
         });
         return keepLockedKeywords(reviewed, "QA Review");
       },
       key: "finalResume",
-      progress: 90,
+      after: ["pageFitter"],
       requires: ["assembledResume", "parsedResume", "jdAnalysis"],
     },
     {
@@ -174,59 +187,34 @@ export async function runOptimizationPipeline(
       fn: () =>
         scoreResume(result.finalResume || result.assembledResume, result.jdAnalysis, result.gapAnalysis, {
           baselineText: resumeText,
+          signal,
         }),
       key: "atsScore",
-      progress: 95,
+      after: ["qaAgent"],
       requires: ["assembledResume", "jdAnalysis"],
     },
     {
       id: "coverLetter",
       name: "Cover Letter Agent",
-      fn: () => generateCoverLetter(result.finalResume || result.assembledResume, result.jdAnalysis),
+      fn: () => generateCoverLetter(result.finalResume || result.assembledResume, result.jdAnalysis, ctx),
       key: "coverLetter",
-      progress: 97,
+      after: ["qaAgent"],
       requires: ["assembledResume", "jdAnalysis"],
+      card: "extras",
     },
     {
       id: "interviewTips",
       name: "Interview Coach",
-      fn: () => generateInterviewTips(result.finalResume || result.assembledResume, result.jdAnalysis, result.gapAnalysis),
+      fn: () =>
+        generateInterviewTips(result.finalResume || result.assembledResume, result.jdAnalysis, result.gapAnalysis, ctx),
       key: "interviewTips",
-      progress: 99,
+      after: ["qaAgent"],
       requires: ["assembledResume", "jdAnalysis", "gapAnalysis"],
+      card: "extras",
     },
   ];
 
-  for (const step of steps) {
-    // Check if required dependencies failed
-    const missingDeps = (step.requires || []).filter((dep) => result[dep] === null);
-    if (missingDeps.length > 0) {
-      onProgress(step.id, step.name, "skipped", step.progress);
-      result.errors.push({
-        agent: step.name,
-        error: `Skipped because required data is missing: ${missingDeps.join(", ")}`,
-      });
-      continue;
-    }
-
-    onProgress(step.id, step.name, "processing", step.progress - 5);
-    try {
-      // Throttle: Wait 3.5s before each agent to respect the 15 RPM Free Tier limit
-      // Skip wait for the first step
-      if (step !== steps[0]) {
-        await new Promise((r) => setTimeout(r, 3500));
-      }
-      
-      const output = await step.fn();
-      result[step.key] = output;
-      onProgress(step.id, step.name, "complete", step.progress);
-    } catch (err) {
-      result.errors.push({ agent: step.name, error: err.message });
-      onProgress(step.id, step.name, "error", step.progress);
-      console.error(`Agent ${step.name} failed:`, err);
-      // Non-fatal: continue pipeline with partial data
-    }
-  }
+  await runSteps(steps, { result, onProgress, signal });
 
   // Ensure finalResume has something
   if (!result.finalResume && result.assembledResume) {
@@ -246,8 +234,8 @@ export function assembleResume(result, optimizationMode) {
   // Build experience array with optimized bullets and titles merged in
   const experienceMap = {};
   const titleMap = {};
-  (optimizedExperience || []).forEach((e) => {
-    if (e.exp_id) {
+  (Array.isArray(optimizedExperience) ? optimizedExperience : []).forEach((e) => {
+    if (e?.exp_id) {
       if (e.optimized_bullets) experienceMap[e.exp_id] = e.optimized_bullets;
       if (e.optimized_title) titleMap[e.exp_id] = e.optimized_title;
     }
@@ -256,19 +244,21 @@ export function assembleResume(result, optimizationMode) {
   const targetTitle = result?.jdAnalysis?.job_title;
 
   // OVERWRITE: Dynamically set the global header job title to match the JD exactly
+  // (on a copy: the parsed resume stays as uploaded, for the Before / After view)
+  const contact = { ...(parsedResume.contact || {}) };
   if (targetTitle) {
-    parsedResume.contact.jobTitle = targetTitle;
+    contact.jobTitle = targetTitle;
   }
 
   const optimizedExperienceArray = (parsedResume.experience || []).map((exp, i) => {
     const expId = exp.id || `exp_${i + 1}`;
     let expTitle = exp.title || "";
-    
+
     // Apply AI-optimized title if available and in god mode
     if (optimizationMode === "god" && titleMap[expId]) {
       expTitle = titleMap[expId];
     }
-    
+
     return {
       ...exp,
       title: expTitle,
@@ -329,6 +319,7 @@ export function assembleResume(result, optimizationMode) {
 
   return {
     ...parsedResume,
+    contact,
     summary: optimizedSummaryStr,
     experience: optimizedExperienceArray,
     projects: projects,

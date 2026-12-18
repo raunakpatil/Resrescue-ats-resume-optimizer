@@ -1,6 +1,7 @@
 import { callGemini } from "../utils/geminiClient";
+import { validateProjectsRewrite } from "./validators";
 
-export async function rewriteProjects(parsedResume, jdAnalysis, gapAnalysis) {
+export async function rewriteProjects(parsedResume, jdAnalysis, gapAnalysis, { signal } = {}) {
   // Try to use the Strategizer's curated list of projects (from Resume + GitHub)
   let projectsToRewrite = gapAnalysis?.project_strategy;
   
@@ -24,7 +25,7 @@ JD KEYWORDS TO INJECT: ${allKeywords}
 STRATEGIZER PROJECT PLAN:
 The AI Strategizer has curated the following projects (sourced from either the original resume or real GitHub repos) and provided specific instructions on how to frame them.
 
-${JSON.stringify(projectsToRewrite, null, 2)}
+${JSON.stringify(projectsToRewrite)}
 
 REWRITING RULES:
 1. Execute the "rewrite_focus" strategy flawlessly for each project.
@@ -51,5 +52,11 @@ Return ONLY a valid JSON array with this structure:
   }
 ]`;
 
-  return await callGemini(prompt, { jsonMode: true, temperature: 0.5, maxTokens: 4096 });
+  return await callGemini(prompt, {
+    jsonMode: true,
+    temperature: 0.5,
+    maxTokens: 4096,
+    signal,
+    validate: validateProjectsRewrite,
+  });
 }

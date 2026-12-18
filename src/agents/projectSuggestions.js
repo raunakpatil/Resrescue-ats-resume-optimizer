@@ -1,6 +1,7 @@
 import { callGemini } from "../utils/geminiClient";
+import { validateProjectSuggestions } from "./validators";
 
-export async function generateProjectSuggestions(parsedResume, jdAnalysis) {
+export async function generateProjectSuggestions(parsedResume, jdAnalysis, { signal } = {}) {
   const prompt = `You are a Senior Technical Lead and Expert Recruiter.
 Your goal is to analyze the candidate's resume and the target job description to provide:
 1. Exactly 3 high-impact side projects the candidate could build to significantly increase their chances of landing this specific job.
@@ -28,10 +29,10 @@ Thanks,
 [Candidate Name]"
 
 CANDIDATE RESUME:
-${JSON.stringify(parsedResume, null, 2)}
+${JSON.stringify(parsedResume)}
 
 TARGET JOB DESCRIPTION ANALYSIS:
-${JSON.stringify(jdAnalysis, null, 2)}
+${JSON.stringify(jdAnalysis)}
 
 OUTPUT FORMAT (JSON ONLY):
 {
@@ -49,5 +50,5 @@ OUTPUT FORMAT (JSON ONLY):
   }
 }`;
 
-  return await callGemini(prompt, { jsonMode: true });
+  return await callGemini(prompt, { jsonMode: true, signal, validate: validateProjectSuggestions });
 }

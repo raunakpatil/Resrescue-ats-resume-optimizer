@@ -1,6 +1,7 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { runOptimizationPipeline } from "../agents/orchestrator";
 import { initGemini } from "../utils/geminiClient";
+import { isAbortError } from "../utils/rateLimit";
 import { AGENTS } from "../utils/constants";
 
 const initialAgentStates = AGENTS.map((a) => ({
@@ -16,6 +17,7 @@ export function useResumeOptimizer() {
   const [result, setResult] = useState(null);
   const [errors, setErrors] = useState([]);
   const [currentAgentId, setCurrentAgentId] = useState(null);
+  const controllerRef = useRef(null);
 
   const resetStates = useCallback(() => {
     setAgentStates(initialAgentStates.map((a) => ({ ...a, status: "pending" })));
@@ -25,8 +27,20 @@ export function useResumeOptimizer() {
     setCurrentAgentId(null);
   }, []);
 
+  /** Stops the running optimization: queued agents never start and in-flight requests are aborted. */
+  const cancel = useCallback(() => {
+    controllerRef.current?.abort();
+  }, []);
+
+  // Leaving the processing screen cancels the run, so it doesn't keep spending API requests.
+  useEffect(() => () => controllerRef.current?.abort(), []);
+
   const optimize = useCallback(
     async (apiKey, jobDescription, resumeText, optimizationMode = "god") => {
+      controllerRef.current?.abort(); // only one run at a time
+      const controller = new AbortController();
+      controllerRef.current = controller;
+
       resetStates();
       setIsProcessing(true);
 
@@ -37,6 +51,7 @@ export function useResumeOptimizer() {
       const messageIntervals = {};
 
       const onProgress = (agentId, agentName, status, progress) => {
+        if (controller.signal.aborted) return;
         setCurrentAgentId(agentId);
         setOverallProgress(progress);
 
@@ -80,17 +95,23 @@ export function useResumeOptimizer() {
           jobDescription,
           resumeText,
           optimizationMode,
-          onProgress
+          onProgress,
+          { signal: controller.signal }
         );
+        if (controller.signal.aborted) return;
         setResult(pipelineResult);
         setErrors(pipelineResult.errors || []);
       } catch (err) {
+        if (isAbortError(err) || controller.signal.aborted) return; // cancelled on purpose
         setErrors([{ agent: "Pipeline", error: err.message }]);
       } finally {
         // Clear all intervals
         Object.values(messageIntervals).forEach(clearInterval);
-        setIsProcessing(false);
-        setOverallProgress(100);
+        if (controllerRef.current === controller) {
+          controllerRef.current = null;
+          setIsProcessing(false);
+          if (!controller.signal.aborted) setOverallProgress(100);
+        }
       }
     },
     [resetStates]
@@ -98,6 +119,7 @@ export function useResumeOptimizer() {
 
   return {
     optimize,
+    cancel,
     isProcessing,
     agentStates,
     overallProgress,

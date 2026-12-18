@@ -1,6 +1,7 @@
 import { callGemini } from "../utils/geminiClient";
+import { validateCuratedSkills } from "./validators";
 
-export async function curateSkills(parsedResume, jdAnalysis, gapAnalysis) {
+export async function curateSkills(parsedResume, jdAnalysis, gapAnalysis, { signal } = {}) {
   const prompt = `You are a technical recruiter and skills taxonomy expert.
 Curate the perfect skills section for this resume targeting this specific role.
 
@@ -10,7 +11,7 @@ PREFERRED SKILLS FROM JD: ${(jdAnalysis.preferred_skills || []).join(", ")}
 TECHNICAL SKILLS FROM JD: ${(jdAnalysis.technical_skills || []).join(", ")}
 
 CANDIDATE'S CURRENT SKILLS:
-${JSON.stringify(parsedResume.skills, null, 2)}
+${JSON.stringify(parsedResume.skills)}
 
 SKILLS STRATEGY:
 - Skills to ADD (Transferable): ${(gapAnalysis.skills_to_add || []).join(", ")}
@@ -47,5 +48,5 @@ Return ONLY a valid JSON object:
   "top_skills_for_headline": ["top 3-5 skills to potentially use in a headline"]
 }`;
 
-  return await callGemini(prompt, { jsonMode: true, temperature: 0.2 });
+  return await callGemini(prompt, { jsonMode: true, temperature: 0.2, signal, validate: validateCuratedSkills });
 }

@@ -1,17 +1,18 @@
 import { callGemini } from "../utils/geminiClient";
+import { validateGapAnalysis } from "./validators";
 
-export async function analyzeGaps(parsedResume, jdAnalysis, githubData) {
+export async function analyzeGaps(parsedResume, jdAnalysis, githubData, { signal } = {}) {
   const prompt = `You are a senior career coach and ATS optimization expert.
 Compare the candidate's resume against the job requirements and devise a precise rewriting strategy.
 
 JOB ANALYSIS:
-${JSON.stringify(jdAnalysis, null, 2)}
+${JSON.stringify(jdAnalysis)}
 
 CANDIDATE'S CURRENT RESUME DATA:
-${JSON.stringify(parsedResume, null, 2)}
+${JSON.stringify(parsedResume)}
 
 CANDIDATE'S REAL GITHUB DATA (Use these to replace weak resume projects if they are a better fit):
-${githubData ? JSON.stringify(githubData, null, 2) : "No GitHub data provided"}
+${githubData ? JSON.stringify(githubData) : "No GitHub data provided"}
 
 Perform a thorough gap analysis and return ONLY a valid JSON object:
 {
@@ -78,5 +79,5 @@ CRITICAL RULES:
 - If there's a significant skills gap, note it but focus on transferable skills
 - CRITICAL KEYWORD RETENTION: NEVER suggest removing a skill or cutting a bullet if it contains a technical term, tool, or keyword. Jobscan penalizes removing skills. Retain all original keywords.`;
 
-  return await callGemini(prompt, { jsonMode: true, temperature: 0.2 });
+  return await callGemini(prompt, { jsonMode: true, temperature: 0.2, signal, validate: validateGapAnalysis });
 }

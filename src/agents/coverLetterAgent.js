@@ -1,6 +1,7 @@
 import { callGemini } from "../utils/geminiClient";
+import { validateText } from "./validators";
 
-export async function generateCoverLetter(finalResume, jdAnalysis) {
+export async function generateCoverLetter(finalResume, jdAnalysis, { signal } = {}) {
   const today = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   
   const prompt = `Act as a young, highly ambitious, and genuine professional writing a cover letter to a hiring manager. Do NOT write like an "executive copywriter" or an AI. Write like a real, passionate human being who is genuinely excited about this specific opportunity and hungry to prove themselves.
@@ -56,5 +57,5 @@ Keep it humble but confident. End with a concrete, specific next step tied to th
 3. **USE NORMAL WORDS:** Use normal human verbs (built, created, fixed, improved, led, figured out, solved).
 4. **FORMATTING:** Output the FULL cover letter, including the header block. No markdown wrappers, just the raw text formatted cleanly with line breaks.`;
 
-  return await callGemini(prompt, { temperature: 0.7, maxTokens: 800 });
+  return await callGemini(prompt, { temperature: 0.7, maxTokens: 800, signal, validate: validateText("cover letter") });
 }
