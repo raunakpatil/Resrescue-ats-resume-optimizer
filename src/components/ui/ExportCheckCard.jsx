@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, AlertTriangle, Loader2, Monitor } from "lucide-react";
+import { CheckCircle2, AlertTriangle, Loader2 } from "lucide-react";
 import { GlassCard } from "./glass/GlassCard";
 import { analyzeCoverage } from "../../utils/keywordMatcher";
 import { checkPdfExport, checkDocxExport } from "../../utils/exportCheck";
@@ -62,9 +62,6 @@ function ExportRow({ label, result }) {
   if (!result) {
     icon = <Loader2 className="w-4 h-4 animate-spin text-(--text-secondary)" aria-hidden="true" />;
     text = "Checking…";
-  } else if (result.status === "unavailable") {
-    icon = <Monitor className="w-4 h-4 text-(--text-secondary)" aria-hidden="true" />;
-    text = "Checked in the desktop app";
   } else if (result.status === "error") {
     icon = <AlertTriangle className="w-4 h-4 text-warning" aria-hidden="true" />;
     text = "Couldn't check this file";

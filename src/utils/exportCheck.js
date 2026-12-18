@@ -6,11 +6,13 @@ import mammoth from "mammoth/mammoth.browser.js";
 import { renderResumeDocx, renderResumePdf } from "./resumeExport";
 import { checkTermsInText } from "./keywordMatcher";
 
-/** Text of a PDF, read with pdf.js in the Electron main process (as uploads are). Null outside Electron. */
+/** Text of a PDF, read with pdf.js the way uploads are: in the desktop app's main process, or in a web worker. */
 export async function extractPdfText(blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
   const api = typeof window !== "undefined" ? window.electronAPI : undefined;
-  if (!api?.parsePdf) return null;
-  return await api.parsePdf(new Uint8Array(await blob.arrayBuffer()));
+  if (api?.parsePdf) return await api.parsePdf(bytes);
+  const { readPdfInBrowser } = await import("./pdfReader");
+  return await readPdfInBrowser(bytes);
 }
 
 export async function extractDocxText(blob) {
@@ -18,11 +20,10 @@ export async function extractDocxText(blob) {
   return value;
 }
 
-/** { status: "done", total, readable, unreadable } or { status: "unavailable" } outside the desktop app. */
+/** { status: "done", total, readable, unreadable } */
 export async function checkPdfExport(resumeData, templateId, settings, terms) {
   const blob = await renderResumePdf(resumeData, templateId, settings);
   const text = await extractPdfText(blob);
-  if (text == null) return { status: "unavailable" };
   return { status: "done", ...checkTermsInText(text, terms) };
 }
 

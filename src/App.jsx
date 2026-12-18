@@ -10,6 +10,7 @@ import { ResultsScreen } from "./components/results/ResultsScreen";
 import { ApplicationsScreen } from "./components/applications/ApplicationsScreen";
 import { ProfileScreen } from "./components/profile/ProfileScreen";
 import { Toaster } from "sonner";
+import { isDesktopApp } from "./utils/platform";
 import { Component, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, MotionConfig, useReducedMotion } from "framer-motion";
 
@@ -168,13 +169,13 @@ export default function App() {
       >
         Skip to main content
       </a>
-      {/* Video Background */}
-      <SeamlessVideoBackground />
+      {/* Video background in the desktop app; the web version skips the 13 MB video */}
+      {isDesktopApp() && <SeamlessVideoBackground />}
       <div className="video-bg-overlay"></div>
 
-      <div className="min-h-screen gradient-bg flex flex-col relative z-0 pt-8 content-wrapper">
-        {/* Custom Draggable Titlebar Region */}
-        <div className="titlebar-drag-region"></div>
+      <div className="min-h-screen gradient-bg flex flex-col relative z-0 desktop:pt-8 content-wrapper">
+        {/* Draggable title bar area of the desktop window */}
+        {isDesktopApp() && <div className="titlebar-drag-region"></div>}
 
         <Toaster
           position="top-right"
@@ -204,7 +205,7 @@ export default function App() {
           </a>
           <div className="text-center text-(--text-secondary) text-[11px] flex flex-col items-center gap-2">
             <div className="flex items-center gap-3 text-[10px] text-(--text-tertiary) bg-white/5 px-4 py-2 rounded-full border border-white/10">
-              <span>· Runs on your computer</span>
+              <span>· {isDesktopApp() ? "Runs on your computer" : "Runs in your browser"}</span>
               <span>· Your resume goes only to Google's Gemini API</span>
               <span>· Built with care for lazy jobseekers</span>
             </div>

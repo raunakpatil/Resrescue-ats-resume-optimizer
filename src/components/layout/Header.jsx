@@ -41,7 +41,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-white/5 backdrop-blur-2xl shadow-lg">
-      <div className="max-w-[1600px] 2xl:max-w-[2000px] mx-auto px-4 xl:px-8 2xl:px-16 py-3">
+      <div className="max-w-[1600px] 2xl:max-w-[2000px] mx-auto px-4 xl:px-8 2xl:px-16 pt-6 pb-3 desktop:pt-3">
         <div className="flex flex-col md:flex-row items-center gap-3 md:gap-8">
           <div className="flex items-center gap-2.5 shrink-0 z-50 relative">
             <div className="h-10 flex items-center justify-center">
