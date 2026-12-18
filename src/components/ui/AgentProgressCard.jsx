@@ -3,14 +3,14 @@ export function AgentProgressCard({ agent, isActive }) {
 
   const statusConfig = {
     pending: {
-      container: "bg-[#0a0a0f] border-[#1e1e2e]",
+      container: "bg-bg-primary border-[#1e1e2e]",
       iconBg: "bg-[#11111a] border border-[#232336]",
       title: "text-white",
       desc: "text-[#64748b]",
       badge: null,
     },
     processing: {
-      container: "bg-[#1e1b4b]/40 border-[#6366f1] shadow-[0_0_30px_rgba(99,102,241,0.15)]",
+      container: "bg-[#1e1b4b]/40 border-accent-primary shadow-[0_0_30px_rgba(99,102,241,0.15)]",
       iconBg: "bg-[#312e81]/50 border border-[#4f46e5]",
       title: "text-white font-bold",
       desc: "text-[#818cf8]",
@@ -22,7 +22,7 @@ export function AgentProgressCard({ agent, isActive }) {
       ),
     },
     complete: {
-      container: "bg-[#0a0a0f] border-[#1e1e2e]",
+      container: "bg-bg-primary border-[#1e1e2e]",
       iconBg: "bg-[#11111a] border border-[#232336]",
       title: "text-white font-bold",
       desc: "text-[#64748b]",
@@ -39,15 +39,15 @@ export function AgentProgressCard({ agent, isActive }) {
       container: "bg-[#450a0a]/20 border-[#991b1b]/50",
       iconBg: "bg-[#7f1d1d]/30 border border-[#991b1b]",
       title: "text-white",
-      desc: "text-[#ef4444]",
+      desc: "text-error",
       badge: (
-        <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#7f1d1d]/50 border border-[#991b1b]/50 text-[#ef4444] text-[11px] font-bold tracking-wide">
+        <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#7f1d1d]/50 border border-[#991b1b]/50 text-error text-[11px] font-bold tracking-wide">
           Error
         </span>
       ),
     },
     skipped: {
-      container: "bg-[#0a0a0f] border-[#1e1e2e]",
+      container: "bg-bg-primary border-[#1e1e2e]",
       iconBg: "bg-[#11111a] border border-[#232336]",
       title: "text-[#64748b]",
       desc: "text-[#475569]",
@@ -66,11 +66,11 @@ export function AgentProgressCard({ agent, isActive }) {
     >
       {/* Active state background glow */}
       {isActive && (
-        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#4f46e5]/10 to-transparent animate-shimmer" />
+        <div className="absolute inset-0 bg-linear-to-r from-transparent via-[#4f46e5]/10 to-transparent animate-shimmer" />
       )}
 
       {/* Icon */}
-      <div className={`relative z-10 w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0 transition-all duration-500 ${config.iconBg}`}>
+      <div className={`relative z-10 w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 transition-all duration-500 ${config.iconBg}`}>
         {icon}
       </div>
 

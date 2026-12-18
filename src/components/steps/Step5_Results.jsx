@@ -153,7 +153,7 @@ function ResumeTab({ result, selectedTemplate, onDownloadPDF, onCopyText, isDown
       {/* PDF Preview - passes templateId so PDFLivePreview can do a real dynamic import */}
       <div className="lg:col-span-3">
         <GlassCard className="overflow-hidden">
-          <div className="p-3 border-b border-[var(--glass-border)] flex items-center justify-between">
+          <div className="p-3 border-b border-(--glass-border) flex items-center justify-between">
             <span className="text-sm font-medium text-text-primary">Resume Preview</span>
             <span className="badge badge-accent text-[10px]">{TEMPLATES.find(t => t.id === selectedTemplate)?.name}</span>
           </div>
@@ -192,7 +192,7 @@ function ResumeTab({ result, selectedTemplate, onDownloadPDF, onCopyText, isDown
             </div>
           )}
           {atsScore?.scoring_method && typeof keywordMatch?.total === "number" && (
-            <p className="text-[11px] text-[var(--text-secondary)] mt-3">
+            <p className="text-[11px] text-(--text-secondary) mt-3">
               {keywordMatch.matched_count} of {keywordMatch.total} JD keywords found, matched exactly
             </p>
           )}
@@ -230,7 +230,7 @@ function ResumeTab({ result, selectedTemplate, onDownloadPDF, onCopyText, isDown
             <ul className="space-y-2">
               {atsScore.top_3_improvements.map((imp, i) => (
                 <li key={i} className="flex items-start gap-2 text-xs text-text-secondary">
-                  <span className="w-4 h-4 rounded-full bg-warning/15 text-warning flex items-center justify-center text-[10px] font-bold flex-shrink-0 mt-0.5">
+                  <span className="w-4 h-4 rounded-full bg-warning/15 text-warning flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">
                     {i + 1}
                   </span>
                   {imp}
@@ -309,14 +309,14 @@ function ATSAnalysisTab({ result }) {
         <GlassCard className="p-5 text-center">
           <p className="section-label mb-3">Original Score</p>
           <ATSScoreRing score={initialScore} size={100} animated={false} />
-          <p className="text-xs text-[var(--text-secondary)] mt-2">
+          <p className="text-xs text-(--text-secondary) mt-2">
             {hasBaseline ? "Your uploaded resume, same exact-match check" : "Before optimization"}
           </p>
         </GlassCard>
-        <GlassCard className="p-5 border-[var(--accent-primary)]/20 bg-[var(--accent-primary)]/5 text-center">
-          <p className="section-label mb-3 text-[var(--accent-primary)]">Optimized Score</p>
+        <GlassCard className="p-5 border-(--accent-primary)/20 bg-(--accent-primary)/5 text-center">
+          <p className="section-label mb-3 text-(--accent-primary)">Optimized Score</p>
           <ATSScoreRing score={optimizedScore} size={100} />
-          <p className="text-xs text-[var(--text-secondary)] mt-2">After optimization</p>
+          <p className="text-xs text-(--text-secondary) mt-2">After optimization</p>
         </GlassCard>
       </div>
 
@@ -327,7 +327,7 @@ function ATSAnalysisTab({ result }) {
             <Sparkles className="w-8 h-8 text-emerald-500" />
             <div>
               <p className="font-semibold text-emerald-500">+{optimizedScore - initialScore} point improvement</p>
-              <p className="text-xs text-[var(--text-secondary)]">Your resume is now significantly stronger for this role</p>
+              <p className="text-xs text-(--text-secondary)">Your resume is now significantly stronger for this role</p>
             </div>
           </div>
         </GlassCard>
@@ -349,8 +349,8 @@ function ATSAnalysisTab({ result }) {
           />
 
           {atsScore.verdict && (
-            <div className="mt-4 p-3 rounded-lg bg-[var(--bg-secondary)] border border-[var(--glass-border)]">
-              <p className="text-xs text-[var(--text-secondary)] leading-relaxed italic">{atsScore.verdict}</p>
+            <div className="mt-4 p-3 rounded-lg bg-(--bg-secondary) border border-(--glass-border)">
+              <p className="text-xs text-(--text-secondary) leading-relaxed italic">{atsScore.verdict}</p>
             </div>
           )}
         </GlassCard>
@@ -510,7 +510,7 @@ function CoverLetterTab({ result, onDownloadCoverLetter }) {
         />
       ) : (
         <GlassCard className="p-6">
-          <div className="prose prose-sm text-[var(--text-secondary)] leading-relaxed whitespace-pre-wrap text-sm">
+          <div className="prose prose-sm text-(--text-secondary) leading-relaxed whitespace-pre-wrap text-sm">
             {letterText}
           </div>
         </GlassCard>
@@ -554,9 +554,9 @@ function ProjectSuggestionsTab({ result }) {
         </div>
         <div className="grid gap-4">
           {projectSuggestions.suggestedProjects.map((project, i) => (
-            <div key={i} className="p-5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--glass-border)] hover:border-[var(--accent-primary)]/50 transition-colors">
-              <h4 className="font-semibold text-lg text-[var(--text-primary)] mb-2">{project.title}</h4>
-              <p className="text-sm text-[var(--text-secondary)] mb-3 leading-relaxed">{project.description}</p>
+            <div key={i} className="p-5 rounded-xl bg-(--bg-secondary) border border-(--glass-border) hover:border-(--accent-primary)/50 transition-colors">
+              <h4 className="font-semibold text-lg text-(--text-primary) mb-2">{project.title}</h4>
+              <p className="text-sm text-(--text-secondary) mb-3 leading-relaxed">{project.description}</p>
               
               <div className="mb-4 flex flex-wrap gap-1.5">
                 {(project.technologies || []).map((tech, j) => (
@@ -564,8 +564,8 @@ function ProjectSuggestionsTab({ result }) {
                 ))}
               </div>
               
-              <div className="bg-[var(--glass-surface)] p-3 rounded-lg border border-[var(--glass-border)]">
-                <p className="text-xs text-[var(--text-secondary)]"><span className="font-semibold text-[var(--accent-primary)]">Why this works: </span>{project.reasoning}</p>
+              <div className="bg-(--glass-surface) p-3 rounded-lg border border-(--glass-border)">
+                <p className="text-xs text-(--text-secondary)"><span className="font-semibold text-(--accent-primary)">Why this works: </span>{project.reasoning}</p>
               </div>
             </div>
           ))}
@@ -607,10 +607,10 @@ function RecruiterMessageTab({ result }) {
             Copy Message
           </GlassButton>
         </div>
-        <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--glass-border)]">
-          <p className="font-medium text-[var(--text-primary)] mb-2 text-sm">Subject: {projectSuggestions.recruiterMessage?.subjectLine}</p>
-          <div className="w-full h-[1px] bg-[var(--glass-border)] mb-3" />
-          <p className="text-sm text-[var(--text-secondary)] whitespace-pre-wrap leading-relaxed">
+        <div className="p-4 rounded-xl bg-(--bg-secondary) border border-(--glass-border)">
+          <p className="font-medium text-(--text-primary) mb-2 text-sm">Subject: {projectSuggestions.recruiterMessage?.subjectLine}</p>
+          <div className="w-full h-px bg-(--glass-border) mb-3" />
+          <p className="text-sm text-(--text-secondary) whitespace-pre-wrap leading-relaxed">
             {projectSuggestions.recruiterMessage?.body}
           </p>
         </div>
@@ -733,31 +733,31 @@ function ResumeHistoryTab() {
       </div>
 
       <GlassCard className="overflow-x-auto">
-        <table className="w-full text-left text-sm text-[var(--text-secondary)]">
-          <thead className="bg-[#151520] border-b border-[var(--glass-border)] text-xs uppercase">
+        <table className="w-full text-left text-sm text-(--text-secondary)">
+          <thead className="bg-[#151520] border-b border-(--glass-border) text-xs uppercase">
             <tr>
               <th className="p-4 w-12 text-center">
-                <input type="checkbox" className="rounded border-white/20 bg-black/20 text-[var(--accent-primary)] focus:ring-[var(--accent-primary)]" 
+                <input type="checkbox" className="rounded-sm border-white/20 bg-black/20 text-(--accent-primary) focus:ring-(--accent-primary)" 
                   checked={selectedIds.length === history.length && history.length > 0} 
                   onChange={handleSelectAll} 
                 />
               </th>
-              <th className="p-4 font-semibold text-[var(--text-primary)]">Company</th>
-              <th className="p-4 font-semibold text-[var(--text-primary)]">Job Title</th>
-              <th className="p-4 font-semibold text-[var(--text-primary)]">Date</th>
-              <th className="p-4 font-semibold text-[var(--text-primary)] text-right">Actions</th>
+              <th className="p-4 font-semibold text-(--text-primary)">Company</th>
+              <th className="p-4 font-semibold text-(--text-primary)">Job Title</th>
+              <th className="p-4 font-semibold text-(--text-primary)">Date</th>
+              <th className="p-4 font-semibold text-(--text-primary) text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[var(--glass-border)]">
+          <tbody className="divide-y divide-(--glass-border)">
             {history.map((item) => (
               <tr key={item.id} className="hover:bg-white/5 transition-colors group">
                 <td className="p-4 text-center">
-                  <input type="checkbox" className="rounded border-white/20 bg-black/20 text-[var(--accent-primary)] focus:ring-[var(--accent-primary)]" 
+                  <input type="checkbox" className="rounded-sm border-white/20 bg-black/20 text-(--accent-primary) focus:ring-(--accent-primary)" 
                     checked={selectedIds.includes(item.id)} 
                     onChange={() => handleSelect(item.id)} 
                   />
                 </td>
-                <td className="p-4 font-medium text-[var(--text-primary)]">{item.companyName}</td>
+                <td className="p-4 font-medium text-(--text-primary)">{item.companyName}</td>
                 <td className="p-4">{item.jobTitle}</td>
                 <td className="p-4 text-xs whitespace-nowrap">{new Date(item.timestamp).toLocaleDateString()}</td>
                 <td className="p-4 text-right flex justify-end gap-2 items-center">
@@ -910,7 +910,7 @@ export function Step5_Results() {
           <GlassButton
             variant="secondary"
             onClick={resetForNewJD}
-            className="border-[var(--accent-primary)]/30 text-indigo-400"
+            className="border-(--accent-primary)/30 text-indigo-400"
           >
             <RefreshCw className="w-4 h-4" />
             Tailor to New Job
@@ -929,7 +929,7 @@ export function Step5_Results() {
       <div className="flex flex-col lg:flex-row gap-8 items-start">
         
         {/* Left Sidebar Navigation */}
-        <div className="w-full lg:w-[260px] flex-shrink-0 lg:sticky lg:top-8 z-20">
+        <div className="w-full lg:w-[260px] shrink-0 lg:sticky lg:top-8 z-20">
           <GlassCard className="p-3 flex flex-row lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible pb-2 lg:pb-3 hide-scrollbar">
             {TABS.map((tab) => {
               const isActive = activeTab === tab.id;
@@ -939,14 +939,14 @@ export function Step5_Results() {
                   id={`tab-${tab.id}`}
                   onClick={() => setActiveTab(tab.id)}
                   className={`
-                    flex items-center gap-3 px-4 py-3 rounded-xl text-[14.5px] font-medium transition-all duration-300 text-left whitespace-nowrap lg:whitespace-normal group outline-none
+                    flex items-center gap-3 px-4 py-3 rounded-xl text-[14.5px] font-medium transition-all duration-300 text-left whitespace-nowrap lg:whitespace-normal group outline-hidden
                     ${isActive 
-                      ? "bg-[var(--accent-primary)]/10 text-[var(--text-primary)] shadow-[inset_0_1px_0_var(--glass-highlight)] border border-[var(--glass-border)] ring-1 ring-[var(--accent-primary)]/50" 
-                      : "text-[var(--text-secondary)] hover:bg-[var(--glass-surface)] hover:text-[var(--text-primary)] border border-transparent"
+                      ? "bg-(--accent-primary)/10 text-(--text-primary) shadow-[inset_0_1px_0_var(--glass-highlight)] border border-(--glass-border) ring-1 ring-(--accent-primary)/50" 
+                      : "text-(--text-secondary) hover:bg-(--glass-surface) hover:text-(--text-primary) border border-transparent"
                     }
                   `}
                 >
-                  <span className={`transition-transform duration-300 ${isActive ? "text-[var(--accent-primary)] scale-110 drop-shadow-md" : "group-hover:scale-110 group-hover:text-[var(--text-primary)]"}`}>
+                  <span className={`transition-transform duration-300 ${isActive ? "text-(--accent-primary) scale-110 drop-shadow-md" : "group-hover:scale-110 group-hover:text-(--text-primary)"}`}>
                     {tab.icon}
                   </span>
                   {tab.label}

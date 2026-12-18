@@ -7,6 +7,7 @@ const fs = require('fs')
 const { execFile } = require('child_process')
 const v = require('./validation.cjs')
 const { createApiKeyStore, writeFileAtomic } = require('./apiKeyStore.cjs')
+const { extractPdfText } = require('./pdfText.cjs')
 
 const SCRAPER_TIMEOUT_MS = 3 * 60 * 1000
 
@@ -37,9 +38,7 @@ function registerIpcHandlers({ appUrl }) {
     try {
       const buffer = v.toBoundedBuffer(data, v.MAX_PDF_BYTES)
       if (!v.isPdf(buffer)) throw new Error('This file is not a PDF')
-      const pdfParse = require('pdf-parse')
-      const parsed = await pdfParse(v.toPdfParseInput(buffer))
-      return parsed.text.trim()
+      return await extractPdfText(buffer)
     } catch (err) {
       console.error('PDF parsing error in main process:', err)
       throw new Error(err.message)

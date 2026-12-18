@@ -76,16 +76,6 @@ function isPdf(buffer) {
   return buffer.subarray(0, 5).toString('latin1') === '%PDF-'
 }
 
-/**
- * pdf-parse input that its bundled pdf.js (1.10) can always read. pdf.js copies a Node Buffer with
- * `new Buffer(...)`, which puts files under 4 KB in Node's shared memory pool, and then reads parts of
- * the PDF from the start of that pool, failing at random with "bad XRef entry". A plain Uint8Array is
- * copied into memory of its own instead.
- */
-function toPdfParseInput(buffer) {
-  return new Uint8Array(buffer)
-}
-
 function isThemeSource(value) {
   return THEME_SOURCES.has(value)
 }
@@ -141,7 +131,6 @@ module.exports = {
   sanitizePdfFilename,
   toBoundedBuffer,
   isPdf,
-  toPdfParseInput,
   isThemeSource,
   validateApiKeyInput,
   validateScrapeConfig,

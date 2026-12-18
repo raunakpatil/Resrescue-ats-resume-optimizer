@@ -35,8 +35,8 @@ export function Header() {
               <span className="w-1.5 h-1.5 rounded-full bg-[#4ade80]" />
               Free Forever
             </span>
-            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#181825] border border-[#313248] text-[#9999b3] text-[11px] font-medium">
-              <svg className="w-3.5 h-3.5 text-[#9999b3]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#181825] border border-[#313248] text-text-secondary text-[11px] font-medium">
+              <svg className="w-3.5 h-3.5 text-text-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
               </svg>
               100% Client-Side

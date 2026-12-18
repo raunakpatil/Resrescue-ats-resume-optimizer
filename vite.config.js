@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 import { resolve } from "path";
 import { readFileSync } from "fs";
 
@@ -45,21 +46,11 @@ const contentSecurityPolicyPlugin = () => ({
 });
 
 export default defineConfig({
-  plugins: [react(), appVersionPlugin(), contentSecurityPolicyPlugin()],
+  plugins: [react(), tailwindcss(), appVersionPlugin(), contentSecurityPolicyPlugin()],
   define: {
     __APP_VERSION__: JSON.stringify(version),
   },
   base: "./",
-  resolve: {
-    alias: {
-      canvas: resolve("./src/utils/canvasMock.js"),
-    },
-  },
-  build: {
-    commonjsOptions: {
-      transformMixedEsModules: true,
-    },
-  },
   worker: {
     format: "iife",
   },

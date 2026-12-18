@@ -18,13 +18,13 @@ export function GlassCard({ children, className = "", hoverEffect = true, ...pro
   return (
     <motion.div
       onMouseMove={handleMouseMove}
-      className={`relative overflow-hidden rounded-2xl border border-[var(--glass-border)] shadow-[var(--glass-shadow)] transition-all duration-300 isolate glass-shine-effect ${className}`}
+      className={`relative overflow-hidden rounded-2xl border border-(--glass-border) shadow-(--glass-shadow) transition-all duration-300 isolate glass-shine-effect ${className}`}
       whileHover={hoverEffect ? { y: -2, scale: 1.01 } : {}}
       transition={{ type: "spring", stiffness: 400, damping: 30 }}
       {...props}
     >
       {/* Base Background Layer */}
-      <div className={`absolute inset-0 bg-[var(--glass-surface)] backdrop-blur-[40px] pointer-events-none -z-10 transition-opacity duration-300 ${isFocused ? 'opacity-100' : 'opacity-90'}`} />
+      <div className={`absolute inset-0 bg-(--glass-surface) backdrop-blur-2xl pointer-events-none -z-10 transition-opacity duration-300 ${isFocused ? 'opacity-100' : 'opacity-90'}`} />
 
       {/* Interactive hover highlight layer */}
       {hoverEffect && (
