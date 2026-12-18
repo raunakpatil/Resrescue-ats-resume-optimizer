@@ -27,7 +27,7 @@ Experience the seamless 5-step optimization workflow wrapped in a liquid-glass a
 ## ✨ Core Features
 
 *   **🕵️‍♂️ JobSpy Auto-Search**: Don't have a specific JD yet? Use the built-in JobSpy web scraper to find highly-relevant, remote-only, or easy-apply jobs directly from LinkedIn, Indeed, Glassdoor, and ZipRecruiter from within the app.
-*   **📊 Deep ATS Analysis**: Get a brutal, honest ATS score out of 100. Uncover hidden requirements, identify "hard gaps" vs "soft gaps", and see exactly which Tier-1 keywords your resume is missing.
+*   **📊 Deep ATS Analysis**: Get an ATS score out of 100 computed from exact JD keyword matches, before and after optimization. Uncover hidden requirements, identify "hard gaps" vs "soft gaps", see where every JD keyword landed in your resume, and confirm the exported PDF and DOCX can actually be read.
 *   **🔄 AI-Powered Resume Rewrite**: Automatically rewrite your bullet points to match the JD's exact phrasing. Uses aggressive structural rewriting (extracting action/tool/outcome) to rebuild bullets from scratch without fabricating experience. Includes a side-by-side "Before & After" diff viewer.
 *   **👑 Intelligent God Mode Titles**: Dynamically bridges the gap between your real past job titles and the target JD title, maximizing ATS relevance while remaining truthful.
 *   **🛡️ Strict Project Preservation**: Never lose your hard-earned technical details. The AI is strictly constrained to preserve original impact metrics and prevent generic one-line summaries.
@@ -50,7 +50,7 @@ Upload PDF ──► ATS Audit ──► Gap Analysis ──► Experience Rewri
 
 | Phase | Agent / Module | What it does |
 |---|---|---|
-| **1 · Parse & Audit** | `atsScorer.js` | Parses the uploaded PDF, extracts current text, and brutally scores it against the Job Description. |
+| **1 · Parse & Audit** | `atsScorer.js` | Scores the resume by exact, whole-term JD keyword matches computed in code (weighted by tier), on your uploaded text and on the optimized resume. The AI only writes the review notes. |
 | **2 · Gap Analysis** | `gapAnalyzer.js` | Identifies missing Tier-1 keywords, "hard gaps" (missing skills), and "soft gaps" (poorly framed skills). |
 | **3 · Rewrite** | `experienceRewriter.js` | Reframes existing bullet points to naturally integrate missing keywords without fabricating data. |
 | **4 · Suggestions** | `projectSuggestions.js` | Acts as a Senior Tech Lead to suggest 3 high-impact portfolio projects to bridge your "hard gaps". |
@@ -123,7 +123,7 @@ ResRescue is built around Apple's latest Human Interface Design principles, spec
 Contributions, issues, and feature requests are always welcome! Feel free to check the issues page or submit a Pull Request. Please read our [CONTRIBUTING.md](CONTRIBUTING.md) for details on our code of conduct and the process for submitting pull requests.
 
 ## 🧪 Testing
-Automated testing is currently being developed. We plan to introduce a testing framework (e.g., Vitest) to run unit tests against our core AI evaluation logic (`atsScorer.js` and `gapAnalyzer.js`) to ensure PDF parsing and scoring remains robust and trustworthy.
+Run `npm test` (Vitest). The suite covers the keyword matcher, God mode keyword injection and locking, the ATS scorer, and an end-to-end export check that renders the PDF and DOCX and reads their text back to confirm every JD keyword is still readable.
 
 ## ⚠️ Troubleshooting & Known Issues
 

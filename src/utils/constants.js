@@ -96,18 +96,6 @@ export const AGENTS = [
     ],
   },
   {
-    id: "atsScorer",
-    name: "ATS Simulator",
-    icon: "🤖",
-    description: "Running your resume through a strict ATS simulation.",
-    messages: [
-      "Calculating keyword density...",
-      "Checking formatting compliance...",
-      "Scoring content quality...",
-      "Generating final improvements...",
-    ],
-  },
-  {
     id: "qaAgent",
     name: "QA Review",
     icon: "✅",
@@ -117,6 +105,18 @@ export const AGENTS = [
       "Checking date and title consistency...",
       "Correcting verb tense issues...",
       "Doing a final professional tone review...",
+    ],
+  },
+  {
+    id: "atsScorer",
+    name: "ATS Simulator",
+    icon: "🤖",
+    description: "Running your resume through a strict ATS simulation.",
+    messages: [
+      "Calculating keyword density...",
+      "Checking formatting compliance...",
+      "Scoring content quality...",
+      "Generating final improvements...",
     ],
   },
   {

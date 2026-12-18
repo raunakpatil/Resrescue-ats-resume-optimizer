@@ -1,6 +1,8 @@
 import { callGemini } from "../utils/geminiClient";
+import { lockedKeywordsInstruction } from "./keywordLock";
 
-export async function runQA(assembledResume, originalResume, jdAnalysis) {
+// lockedTerms: God mode keywords QA must keep (see keywordLock.js); empty in Pro mode.
+export async function runQA(assembledResume, originalResume, jdAnalysis, { lockedTerms = [] } = {}) {
   const prompt = `You are a meticulous quality assurance specialist for a premium resume writing service.
 Perform a final review of this optimized resume for accuracy, consistency, and professionalism.
 
@@ -21,6 +23,7 @@ CHECK FOR AND FIX:
 6. COMPLETENESS: Are all sections complete? Nothing cut accidentally?
 7. CONTACT INFO: Is all contact info preserved exactly?
 8. WORD COUNT: Summary 50-80 words. Each bullet 15-25 words.
+${lockedKeywordsInstruction(lockedTerms)}
 
 Return the FINAL, QA-APPROVED resume JSON — exactly the same structure as the input assembledResume,
 but with any issues corrected. Also include a "qa_report" field at the end:

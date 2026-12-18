@@ -1,4 +1,6 @@
 import { callGemini } from "../utils/geminiClient";
+import { createResumeMatcher } from "../utils/keywordMatcher";
+import { lockedKeywordsInstruction } from "./keywordLock";
 
 // ─────────────────────────────────────────────────
 // Virtual line estimator
@@ -81,7 +83,9 @@ function estimateLineCount(resume) {
   return Math.round(lines);
 }
 
-export async function fitToPage(assembledResume, jdAnalysis, githubData) {
+// lockedTerms: God mode keywords the fitter must keep (see keywordLock.js); empty in Pro mode.
+export async function fitToPage(assembledResume, jdAnalysis, githubData, { lockedTerms = [] } = {}) {
+  const lockedBlock = lockedKeywordsInstruction(lockedTerms);
   const estimatedLines = estimateLineCount(assembledResume);
 
   console.log(`[Page Fitter] Estimated lines: ${estimatedLines} (target: ${MIN_LINES}–${MAX_LINES})`);
@@ -100,7 +104,7 @@ Compress it aggressively by:
 2. Remove the weakest bullet from older jobs (keep max 2 bullets for older roles).
 3. Shorten any bullet point longer than 90 characters by cutting filler, reducing widow/orphan lines.
 4. If there are projects, keep only 1 project with a short single-line description.
-
+${lockedBlock}
 Keep ALL field names and JSON structure IDENTICAL. Return ONLY valid JSON.
 
 ${JSON.stringify(assembledResume, null, 2)}
@@ -128,9 +132,10 @@ ${JSON.stringify(assembledResume, null, 2)}
     // Extract missing critical/high ATS keywords from JD
     let missingKeywordsStr = "None";
     if (jdAnalysis && jdAnalysis.ats_keywords) {
-      const resumeText = JSON.stringify(assembledResume).toLowerCase();
+      // Whole-term matches against the text the PDF shows, not substrings of the raw JSON
+      const matcher = createResumeMatcher(assembledResume);
       const missingKeywords = jdAnalysis.ats_keywords
-        .filter(k => (k.weight === "critical" || k.weight === "high") && !resumeText.includes(k.term.toLowerCase()))
+        .filter(k => (k.weight === "critical" || k.weight === "high") && k.term && !matcher.has(k.term))
         .map(k => k.term);
       
       if (missingKeywords.length > 0) {
@@ -158,6 +163,7 @@ You MUST hallucinate descriptive details to expand it and FILL THE PAGE:
 
 Stay factually aligned with the candidate's field — do not invent entirely new companies or degrees, but DO invent technical projects and granular responsibilities.
 Your goal is to mathematically maximize the amount of text so there is ZERO empty space on the PDF, while driving the ATS score to 100%.
+${lockedBlock}
 Keep ALL field names and JSON structure IDENTICAL. Return ONLY valid JSON.
 
 ${JSON.stringify(assembledResume, null, 2)}

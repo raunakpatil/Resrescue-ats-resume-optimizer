@@ -4,6 +4,8 @@ import { downloadCoverLetterPDF } from "../../utils/pdfGenerator";
 import { useApp } from "../../context/AppContext";
 import { ATSScoreRing } from "../ui/ATSScoreRing";
 import { KeywordChips } from "../ui/KeywordChips";
+import { KeywordReport } from "../ui/KeywordReport";
+import { ExportCheckCard } from "../ui/ExportCheckCard";
 import { BeforeAfterToggle } from "../ui/BeforeAfterToggle";
 import { SkillsDiffView } from "../ui/SkillsDiffView";
 import { InterviewTips } from "../ui/InterviewTips";
@@ -133,10 +135,18 @@ function ScoreBar({ label, score, color }) {
   );
 }
 
+// Only the sub-scores that exist: the model-written ones are missing when its review call fails.
+function ScoreBars({ breakdown, items }) {
+  return items
+    .filter(([key]) => typeof breakdown?.[key]?.score === "number")
+    .map(([key, label, color]) => <ScoreBar key={key} label={label} score={breakdown[key].score} color={color} />);
+}
+
 function ResumeTab({ result, selectedTemplate, onDownloadPDF, onCopyText, isDownloading, handleDownloadDOCX, isDownloadingDocx }) {
   const finalResume = result?.finalResume || result?.assembledResume;
   const atsScore = result?.atsScore;
   const scoreConfig = getScoreConfig(atsScore?.overall_score || 0);
+  const keywordMatch = atsScore?.breakdown?.keyword_match;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
@@ -181,21 +191,40 @@ function ResumeTab({ result, selectedTemplate, onDownloadPDF, onCopyText, isDown
               </span>
             </div>
           )}
+          {atsScore?.scoring_method && typeof keywordMatch?.total === "number" && (
+            <p className="text-[11px] text-[var(--text-secondary)] mt-3">
+              {keywordMatch.matched_count} of {keywordMatch.total} JD keywords found, matched exactly
+            </p>
+          )}
         </GlassCard>
+
+        {/* Parse-back check of the exported files */}
+        {finalResume && (
+          <ExportCheckCard
+            resumeData={finalResume}
+            keywords={result?.jdAnalysis?.ats_keywords}
+            loadTemplate={TEMPLATE_IMPORTERS[selectedTemplate] || TEMPLATE_IMPORTERS.classic}
+          />
+        )}
 
         {/* Quick stats */}
         {atsScore?.breakdown && (
           <GlassCard className="p-4">
             <p className="section-label mb-3">Score Breakdown</p>
-            <ScoreBar label="Keyword Match" score={atsScore.breakdown.keyword_match?.score || 0} color="#6366f1" />
-            <ScoreBar label="Skills Alignment" score={atsScore.breakdown.skills_alignment?.score || 0} color="#22d3ee" />
-            <ScoreBar label="Experience Relevance" score={atsScore.breakdown.experience_relevance?.score || 0} color="#22c55e" />
-            <ScoreBar label="Content Quality" score={atsScore.breakdown.content_quality?.score || 0} color="#f59e0b" />
+            <ScoreBars
+              breakdown={atsScore.breakdown}
+              items={[
+                ["keyword_match", "Keyword Match", "#6366f1"],
+                ["skills_alignment", "Skills Alignment", "#22d3ee"],
+                ["experience_relevance", "Experience Relevance", "#22c55e"],
+                ["content_quality", "Content Quality", "#f59e0b"],
+              ]}
+            />
           </GlassCard>
         )}
 
         {/* Top improvements */}
-        {atsScore?.top_3_improvements && (
+        {atsScore?.top_3_improvements?.length > 0 && (
           <GlassCard className="p-4">
             <p className="section-label mb-3">Top Improvements to Make</p>
             <ul className="space-y-2">
@@ -267,8 +296,11 @@ function ATSAnalysisTab({ result }) {
 
   const matched = atsScore.breakdown?.keyword_match?.matched_keywords || [];
   const missing = atsScore.breakdown?.keyword_match?.missing_keywords || [];
-  const initialScore = gapAnalysis?.initial_match_score || 0;
+  // Computed with the same exact-match check as the optimized score; older results fall back to the model's estimate.
+  const hasBaseline = typeof atsScore.baseline_score === "number";
+  const initialScore = hasBaseline ? atsScore.baseline_score : gapAnalysis?.initial_match_score || 0;
   const optimizedScore = atsScore.overall_score || 0;
+  const finalResume = result?.finalResume || result?.assembledResume;
 
   return (
     <div className="space-y-6">
@@ -277,7 +309,9 @@ function ATSAnalysisTab({ result }) {
         <GlassCard className="p-5 text-center">
           <p className="section-label mb-3">Original Score</p>
           <ATSScoreRing score={initialScore} size={100} animated={false} />
-          <p className="text-xs text-[var(--text-secondary)] mt-2">Before optimization</p>
+          <p className="text-xs text-[var(--text-secondary)] mt-2">
+            {hasBaseline ? "Your uploaded resume, same exact-match check" : "Before optimization"}
+          </p>
         </GlassCard>
         <GlassCard className="p-5 border-[var(--accent-primary)]/20 bg-[var(--accent-primary)]/5 text-center">
           <p className="section-label mb-3 text-[var(--accent-primary)]">Optimized Score</p>
@@ -303,11 +337,16 @@ function ATSAnalysisTab({ result }) {
       {atsScore.breakdown && (
         <GlassCard className="p-5">
           <p className="section-label mb-4">Detailed Breakdown</p>
-          <ScoreBar label="Keyword Match" score={atsScore.breakdown.keyword_match?.score || 0} color="#6366f1" />
-          <ScoreBar label="Skills Alignment" score={atsScore.breakdown.skills_alignment?.score || 0} color="#22d3ee" />
-          <ScoreBar label="Experience Relevance" score={atsScore.breakdown.experience_relevance?.score || 0} color="#22c55e" />
-          <ScoreBar label="Formatting Compliance" score={atsScore.breakdown.formatting_compliance?.score || 0} color="#f59e0b" />
-          <ScoreBar label="Content Quality" score={atsScore.breakdown.content_quality?.score || 0} color="#a78bfa" />
+          <ScoreBars
+            breakdown={atsScore.breakdown}
+            items={[
+              ["keyword_match", "Keyword Match", "#6366f1"],
+              ["skills_alignment", "Skills Alignment", "#22d3ee"],
+              ["experience_relevance", "Experience Relevance", "#22c55e"],
+              ["formatting_compliance", "Formatting Compliance", "#f59e0b"],
+              ["content_quality", "Content Quality", "#a78bfa"],
+            ]}
+          />
 
           {atsScore.verdict && (
             <div className="mt-4 p-3 rounded-lg bg-[var(--bg-secondary)] border border-[var(--glass-border)]">
@@ -322,6 +361,17 @@ function ATSAnalysisTab({ result }) {
         <p className="section-label mb-4">Keyword Analysis</p>
         <KeywordChips matched={matched} missing={missing} />
       </GlassCard>
+
+      {/* Each JD keyword and where it landed */}
+      {finalResume && result?.jdAnalysis?.ats_keywords?.length > 0 && (
+        <GlassCard className="p-5">
+          <KeywordReport
+            resume={finalResume}
+            keywords={result.jdAnalysis.ats_keywords}
+            restored={result?.keywordLock?.restored}
+          />
+        </GlassCard>
+      )}
     </div>
   );
 }
