@@ -64,13 +64,13 @@ Upload PDF ──► ATS Audit ──► Gap Analysis ──► Experience Rewri
 *   **Desktop Framework**: Electron, electron-builder
 *   **Web Scraping**: Python, JobSpy (bundled as a standalone Windows executable)
 *   **Document Generation**: `@react-pdf/renderer` (PDFs), `docx` (Word Documents)
-*   **AI Engine**: `@google/generative-ai` (Gemini 1.5 Pro/Flash)
+*   **AI Engine**: `@google/generative-ai` (Gemini Flash / Flash-Lite models with automatic fallback)
 *   **Icons**: Lucide React
 
 ## 🚀 Getting Started
 
 ### Prerequisites
-*   Node.js (v18 or higher recommended)
+*   Node.js v20 or newer (v22 recommended)
 *   A Google Gemini API Key (Grab one for free from Google AI Studio)
 
 ### Installation
@@ -87,12 +87,27 @@ Upload PDF ──► ATS Audit ──► Gap Analysis ──► Experience Rewri
     ```
 
 3.  **Run in Development Mode**
-    Start both the Vite development server and the Electron wrapper:
+    Build the React app and launch it inside Electron:
     ```bash
-    npm run dev
+    npm run electron:dev
+    ```
+    *`npm run dev` starts only the Vite server in a browser. PDF parsing and job search need Electron, so they won't work there.*
+
+    Your Gemini API key is entered in the app on first launch; no `.env` file is needed.
+
+    *Optional — Job Search:* the JobSpy search uses `bin/scraper.exe`, built from `scripts/scraper.py`:
+    ```bash
+    pip install python-jobspy pyinstaller
+    pyinstaller --onefile --collect-all jobspy --collect-all tls_client --distpath bin scripts/scraper.py
     ```
 
-4.  **Build for Production**
+4.  **Lint and Test**
+    ```bash
+    npm run lint
+    npm test
+    ```
+
+5.  **Build for Production**
     Compile the React app and package it into a standalone Windows `.exe` installer:
     ```bash
     npm run electron:build

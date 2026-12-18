@@ -1,0 +1,8 @@
+dist/
+release/
+node_modules/
+bin/
+build_py/
+dev-tools/
+src/assets/
+package-lock.json

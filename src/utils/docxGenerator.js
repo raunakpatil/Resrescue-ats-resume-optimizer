@@ -26,7 +26,7 @@ export async function generateDocx(resumeData) {
 
   // ── Bullet paragraph with optional bold prefix before colon ───────────────
   const createBulletedParagraph = (text) => {
-    const clean = text.replace(/^[•\-\*]\s*/, "");
+    const clean = text.replace(/^[•\-*]\s*/, "");
     const colonIdx = clean.indexOf(":");
     if (colonIdx > 0 && colonIdx < 50) {
       return new Paragraph({

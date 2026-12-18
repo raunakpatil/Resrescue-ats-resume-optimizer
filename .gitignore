@@ -16,8 +16,8 @@ node_modules/
 # Vite/Electron build output
 dist/
 release/
-build/
 out/
+# build/ holds installer assets (icon, NSIS script, banners) and is tracked on purpose
 .vite/
 
 # OS metadata
@@ -30,3 +30,6 @@ dev-tools/scratch/
 # Python scraper build output
 bin/
 build_py/
+
+# Local one-off icon script (contains machine-specific paths)
+build/convert-icon.ps1
