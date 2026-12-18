@@ -10,6 +10,7 @@ import { GlassButton } from "../ui/glass/GlassButton";
 import { JobDescriptionCard } from "../inputs/JobDescriptionCard";
 import { ResumeCard } from "../inputs/ResumeCard";
 import { JobSearchPanel } from "../inputs/JobSearchPanel";
+import { canSearchJobs } from "../../utils/platform";
 
 const PATHS = [
   { id: "manual", title: "I have a Job Description", hint: "Paste the text manually", Icon: FileText, tone: "indigo" },
@@ -47,9 +48,12 @@ export function Step2_Inputs() {
           Let's find your perfect match.
         </h1>
         <p className="text-(--text-secondary) text-[14px] text-center max-w-lg mb-6">
-          Paste a job description, or search job boards with the JobSpy console.
+          {canSearchJobs()
+            ? "Paste a job description, or search job boards with the JobSpy console."
+            : "Paste the job description and your resume. (Job board search is in the Windows app.)"}
         </p>
 
+        {canSearchJobs() && (
         <fieldset className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-3xl">
           <legend className="sr-only">How do you want to add the job?</legend>
           {PATHS.map(({ id: pathId, title, hint, Icon, tone }) => {
@@ -84,6 +88,7 @@ export function Step2_Inputs() {
             );
           })}
         </fieldset>
+        )}
       </motion.div>
 
       <AnimatePresence mode="wait">

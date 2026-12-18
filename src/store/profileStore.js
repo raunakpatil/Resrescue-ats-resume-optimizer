@@ -1,7 +1,8 @@
 import { create } from "zustand";
-import { localProfileRepo } from "../utils/storage/localRepos";
+import { browserProfileRepo } from "../utils/storage/browserRepos";
 
-const repo = () => (typeof window !== "undefined" && window.electronAPI?.profile) || localProfileRepo;
+// Desktop app: Documents/ResRescue/profile.json. Web version: this browser's IndexedDB.
+const repo = () => (typeof window !== "undefined" && window.electronAPI?.profile) || browserProfileRepo;
 
 // Bump when the resume parser's output changes, so older parses aren't reused.
 const PARSER_VERSION = "parser-v1";

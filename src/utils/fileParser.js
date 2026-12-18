@@ -1,8 +1,7 @@
 import mammoth from 'mammoth/mammoth.browser.js';
 
 /**
- * Extracts raw text from an uploaded File (PDF, DOCX, or TXT).
- * Runs entirely locally in the browser.
+ * Extracts raw text from an uploaded File (PDF, DOCX, or TXT), on this computer.
  * 
  * @param {File} file 
  * @returns {Promise<string>}
@@ -21,14 +20,13 @@ export async function parseFileToText(file) {
   }
 }
 
+// Desktop app: pdf.js in the main process, over IPC. Web version: pdf.js in a web worker.
 async function parsePDF(file) {
   try {
-    if (!window.electronAPI || !window.electronAPI.parsePdf) {
-      throw new Error("Electron API is missing");
-    }
-    const arrayBuffer = await file.arrayBuffer();
-    const uint8Array = new Uint8Array(arrayBuffer);
-    return await window.electronAPI.parsePdf(uint8Array);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (window.electronAPI?.parsePdf) return await window.electronAPI.parsePdf(bytes);
+    const { readPdfInBrowser } = await import("./pdfReader");
+    return await readPdfInBrowser(bytes);
   } catch (error) {
     console.error("PDF Parsing error:", error);
     throw new Error("PDF Error: " + (error.message || error));

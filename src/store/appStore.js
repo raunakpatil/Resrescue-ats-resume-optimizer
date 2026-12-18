@@ -18,6 +18,27 @@ function readLocalKey() {
   }
 }
 
+// Web version, "remember" unticked: the key lives in sessionStorage, gone when the tab closes
+function readSessionKey() {
+  try {
+    return sessionStorage.getItem(LEGACY_API_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+function writeKey(storage, key) {
+  try {
+    const target = storage === "session" ? sessionStorage : localStorage;
+    const other = storage === "session" ? localStorage : sessionStorage;
+    if (key) target.setItem(LEGACY_API_KEY, key);
+    else target.removeItem(LEGACY_API_KEY);
+    other.removeItem(LEGACY_API_KEY);
+  } catch {
+    // storage unavailable: the key lasts for this session
+  }
+}
+
 const SESSION = {
   currentStep: 1,
   screen: "wizard", // "wizard" | "applications" | "profile"
@@ -32,9 +53,9 @@ const SESSION = {
 
 export const useAppStore = create((set, get) => ({
   ...SESSION,
-  apiKey: secureKeyStore() ? "" : readLocalKey(),
-  // "secure": encrypted by the desktop app; "local": localStorage; "pending": still loading
-  keyStorage: secureKeyStore() ? "pending" : "local",
+  apiKey: secureKeyStore() ? "" : readLocalKey() || readSessionKey(),
+  // "secure": encrypted by the desktop app; "local": this browser; "session": this tab only; "pending": loading
+  keyStorage: secureKeyStore() ? "pending" : !readLocalKey() && readSessionKey() ? "session" : "local",
 
   async loadApiKey() {
     const store = secureKeyStore();
@@ -63,17 +84,31 @@ export const useAppStore = create((set, get) => ({
 
   setApiKey(key) {
     set({ apiKey: key });
-    if (get().keyStorage === "secure") {
+    const storage = get().keyStorage;
+    if (storage === "secure") {
       secureKeyStore()
         .set(key)
         .catch((err) => console.error("Could not save the API key:", err));
     } else {
-      try {
-        localStorage.setItem(LEGACY_API_KEY, key);
-      } catch {
-        // storage unavailable: the key lasts for this session
-      }
+      writeKey(storage, key);
     }
+  },
+
+  /** Web version: keep the key in this browser ("local") or only until the tab closes ("session"). */
+  setKeyRemembered(remember) {
+    const storage = get().keyStorage;
+    if (storage !== "local" && storage !== "session") return;
+    const next = remember ? "local" : "session";
+    writeKey(next, get().apiKey);
+    set({ keyStorage: next });
+  },
+
+  /** Removes the saved key from this computer or browser. */
+  async forgetApiKey() {
+    const storage = get().keyStorage;
+    if (storage === "secure") await secureKeyStore().clear();
+    else writeKey(storage, "");
+    set({ apiKey: "" });
   },
 
   setStep: (currentStep) => set({ currentStep, screen: "wizard" }),

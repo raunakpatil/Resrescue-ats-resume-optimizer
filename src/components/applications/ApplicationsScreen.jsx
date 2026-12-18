@@ -1,9 +1,12 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 import clsx from "clsx";
-import { Search, Plus, Loader2, KanbanSquare } from "lucide-react";
+import { Search, Plus, Loader2, KanbanSquare, DownloadCloud, UploadCloud } from "lucide-react";
 import { useApplicationsStore } from "../../store/applicationsStore";
 import { useAppStore } from "../../store/appStore";
+import { useProfileStore } from "../../store/profileStore";
+import { backupFileName } from "../../utils/backup";
+import { downloadBlob } from "../../utils/resumeExport";
 import { APPLICATION_STATUSES, matchesSearch } from "../../utils/applications";
 import { GlassButton } from "../ui/glass/GlassButton";
 import { ApplicationCard } from "./ApplicationCard";
@@ -17,6 +20,7 @@ export function ApplicationsScreen() {
   const { items, status, error, load, update } = useApplicationsStore();
   const resetForNewJD = useAppStore((s) => s.resetForNewJD);
   const [query, setQuery] = useState("");
+  const [backingUp, setBackingUp] = useState(false);
   const [dragOver, setDragOver] = useState(null);
 
   useEffect(() => {
@@ -36,6 +40,41 @@ export function ApplicationsScreen() {
     update(id, { status: nextStatus })
       .then(() => toast.success(`${item.companyName} moved to ${label}`))
       .catch((err) => toast.error(`Couldn't move it: ${err?.message || err}`));
+  };
+
+  const backUp = async () => {
+    setBackingUp(true);
+    try {
+      const backup = await useApplicationsStore.getState().exportBackup(useProfileStore.getState().profile);
+      downloadBlob(new Blob([JSON.stringify(backup)], { type: "application/json" }), backupFileName());
+      toast.success(`Backed up ${backup.applications.length} applications${backup.profile ? " and your profile" : ""}`);
+    } catch (err) {
+      toast.error(`Couldn't create the backup: ${err?.message || err}`);
+    } finally {
+      setBackingUp(false);
+    }
+  };
+
+  const restore = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const { added, skipped, profile } = await useApplicationsStore.getState().importBackup(await file.text());
+      const profiles = useProfileStore.getState();
+      let profileNote = "";
+      if (profile && profile.text !== profiles.profile?.text) {
+        if (!profiles.profile || window.confirm("Also replace your career profile with the one in the backup?")) {
+          await profiles.save(profile.text);
+          profileNote = " and your profile";
+        }
+      }
+      toast.success(
+        `Restored ${added} application${added === 1 ? "" : "s"}${profileNote}` + (skipped ? ` (${skipped} already here)` : "")
+      );
+    } catch (err) {
+      toast.error(err?.message || String(err));
+    }
   };
 
   return (
@@ -64,6 +103,17 @@ export function ApplicationsScreen() {
               className="w-72 pl-9 pr-3 py-2.5 rounded-xl bg-(--bg-primary) border border-(--glass-border) text-[13px] text-(--text-primary) focus-visible:outline-2 focus-visible:outline-(--accent-primary)"
             />
           </div>
+          <GlassButton variant="secondary" onClick={backUp} disabled={backingUp || items.length === 0} title="Download every application and your profile as one file">
+            {backingUp ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <DownloadCloud className="w-4 h-4" aria-hidden="true" />} Back up
+          </GlassButton>
+          <label
+            htmlFor={`${searchId}-restore`}
+            title="Add the applications from a backup file"
+            className="flex items-center gap-2 rounded-xl border border-(--glass-border) bg-(--glass-surface) px-5 py-2.5 text-sm font-medium text-(--text-primary) cursor-pointer hover:bg-(--glass-surface-hover) has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--accent-primary)"
+          >
+            <UploadCloud className="w-4 h-4" aria-hidden="true" /> Restore
+            <input id={`${searchId}-restore`} type="file" accept=".json,application/json" className="sr-only" onChange={restore} />
+          </label>
           <GlassButton
             variant="primary"
             onClick={resetForNewJD}

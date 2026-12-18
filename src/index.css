@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* desktop:… applies only in the Windows app (main.jsx puts .is-desktop on <html>) */
+@custom-variant desktop (&:where(.is-desktop, .is-desktop *));
+
 @theme {
   --color-bg-primary: #0a0a0f;
   --color-bg-card: #13131f;
@@ -538,8 +541,12 @@
     -moz-osx-font-smoothing: grayscale;
     min-height: 100vh;
     overflow-x: hidden;
-    user-select: none; /* Disable text selection globally */
     transition: background-color 0.4s ease, color 0.4s ease;
+  }
+
+  /* The desktop app behaves like a native window: no text selection outside fields */
+  .is-desktop body {
+    user-select: none;
   }
   
   /* When window is blurred, reduce contrast slightly */

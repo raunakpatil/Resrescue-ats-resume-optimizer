@@ -1,7 +1,7 @@
 {
   "name": "raunaks-resrescue",
   "private": true,
-  "version": "1.8.3",
+  "version": "2.0.0",
   "description": "Free AI-powered ATS Resume Optimizer using Google Gemini",
   "type": "module",
   "main": "electron/main.cjs",
@@ -52,6 +52,7 @@
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
+    "fake-indexeddb": "^6.2.9",
     "globals": "^17.15.0",
     "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
@@ -68,6 +69,7 @@
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "shared/**/*",
       "build/icon.png"
     ],
     "extraResources": [

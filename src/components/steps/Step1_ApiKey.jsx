@@ -35,6 +35,9 @@ const DataStream = ({ className, direction = "right", duration = 2, delay = 0 })
 export function Step1_ApiKey() {
   const apiKey = useAppStore((s) => s.apiKey);
   const setApiKey = useAppStore((s) => s.setApiKey);
+  const keyStorage = useAppStore((s) => s.keyStorage);
+  const setKeyRemembered = useAppStore((s) => s.setKeyRemembered);
+  const forgetApiKey = useAppStore((s) => s.forgetApiKey);
   const setStep = useAppStore((s) => s.setStep);
   const keyFieldId = useId();
   const [showKey, setShowKey] = useState(false);
@@ -290,7 +293,12 @@ export function Step1_ApiKey() {
               <div className="pt-1">
                 <h2 className="text-[20px] font-bold text-(--text-primary) mb-1.5">Connect Your Free Gemini API Key</h2>
                 <p className="text-(--text-secondary) text-sm leading-relaxed">
-                  ResRescue sends your API key only to Google's Gemini API. The desktop app stores it encrypted on this computer.
+                  ResRescue sends your API key only to Google's Gemini API.{" "}
+                  {keyStorage === "secure"
+                    ? "The desktop app stores it encrypted on this computer."
+                    : keyStorage === "session"
+                      ? "This tab keeps it until you close it."
+                      : "This browser keeps it on this device."}
                 </p>
               </div>
             </div>
@@ -324,6 +332,31 @@ export function Step1_ApiKey() {
                 </button>
               </div>
               
+              {(keyStorage === "local" || keyStorage === "session") && (
+                <label className="flex items-center gap-2 text-[12px] text-(--text-secondary) mb-3 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={keyStorage === "local"}
+                    onChange={(e) => setKeyRemembered(e.target.checked)}
+                    className="accent-(--accent-primary)"
+                  />
+                  Remember my key in this browser (untick on a shared computer)
+                </label>
+              )}
+              {apiKey && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await forgetApiKey();
+                    setLocalKey("");
+                    toast.success("Saved API key removed");
+                  }}
+                  className="block text-[12px] text-(--text-secondary) hover:text-(--text-primary) underline underline-offset-2 mb-3 rounded-sm focus-visible:outline-2 focus-visible:outline-(--accent-primary)"
+                >
+                  Forget my saved key
+                </button>
+              )}
+
               {localKey && !isFormatValid && formatError && (
                 <p id={`${keyFieldId}-error`} role="alert" className="text-red-400 text-xs mb-3 flex items-center gap-1.5">
                   <Shield className="w-3.5 h-3.5" aria-hidden="true" />

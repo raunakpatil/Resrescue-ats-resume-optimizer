@@ -1,8 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { createRequire } from "module";
-
-const require = createRequire(import.meta.url);
-const { joinTextItems } = require("./pdfText.cjs");
+import { joinTextItems } from "../shared/pdfText.mjs";
 
 // A pdf.js text item: transform[3] is the font size, transform[4]/[5] the x/y position.
 const item = (str, x, y, width, { size = 10, hasEOL = false } = {}) => ({
