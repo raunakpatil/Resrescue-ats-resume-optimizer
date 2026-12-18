@@ -45,8 +45,25 @@ const contentSecurityPolicyPlugin = () => ({
   ],
 });
 
+// Tests render the PDF templates in Node, where react-pdf reads fonts from disk: there, a font
+// import gives the file's path instead of a URL.
+const fontFilesForTestsPlugin = () => ({
+  name: "font-files-for-tests",
+  enforce: "pre",
+  load(id) {
+    const file = id.split("?")[0];
+    if (/\.ttf$/i.test(file)) return `export default ${JSON.stringify(file)};`;
+  },
+});
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), appVersionPlugin(), contentSecurityPolicyPlugin()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    appVersionPlugin(),
+    contentSecurityPolicyPlugin(),
+    ...(process.env.VITEST ? [fontFilesForTestsPlugin()] : []),
+  ],
   define: {
     __APP_VERSION__: JSON.stringify(version),
   },

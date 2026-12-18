@@ -28,15 +28,18 @@ Experience the seamless 5-step optimization workflow wrapped in a liquid-glass a
 
 *   **🕵️‍♂️ JobSpy Auto-Search**: Don't have a specific JD yet? Use the built-in JobSpy web scraper to find highly-relevant, remote-only, or easy-apply jobs directly from LinkedIn, Indeed, Glassdoor, and ZipRecruiter from within the app.
 *   **📊 Deep ATS Analysis**: Get an ATS score out of 100 computed from exact JD keyword matches, before and after optimization. Uncover hidden requirements, identify "hard gaps" vs "soft gaps", see where every JD keyword landed in your resume, and confirm the exported PDF and DOCX can actually be read.
-*   **🔄 AI-Powered Resume Rewrite**: Automatically rewrite your bullet points to match the JD's exact phrasing. Uses aggressive structural rewriting (extracting action/tool/outcome) to rebuild bullets from scratch without fabricating experience. Includes a side-by-side "Before & After" diff viewer.
+*   **🔄 AI-Powered Resume Rewrite**: Automatically rewrite your bullet points to match the JD's exact phrasing. Uses aggressive structural rewriting (extracting action/tool/outcome) to rebuild bullets from scratch without fabricating experience.
+*   **✍️ Review & Edit**: Every change sits next to what your resume said before. Keep it, undo it, or write your own; dropped bullets can be restored and skills added or removed. The ATS score and PDF preview update as you go, and your edits are saved with the application.
 *   **👑 Intelligent God Mode Titles**: Dynamically bridges the gap between your real past job titles and the target JD title, maximizing ATS relevance while remaining truthful.
 *   **🛡️ Strict Project Preservation**: Never lose your hard-earned technical details. The AI is strictly constrained to preserve original impact metrics and prevent generic one-line summaries.
-*   **🎨 Multi-Template Exports**: Generate production-ready resumes instantly. Export to both **PDF** and **DOCX** formats using 5 distinct templates (Classic, Modern, Executive, Creative, and Tech).
+*   **🎨 Multi-Template Exports**: Export to **PDF** and **DOCX** with 5 templates (Classic, Modern, Executive, Tech and Creative), on **A4 or US Letter** paper, with dates written the way your country expects (Jan 2024, January 2024, 01/2024 or 2024-01). Every template prints every field the ATS score counts.
 *   **✉️ Cover Letter (PDF) & Recruiter Emails**: Instantly generate targeted cover letters (now downloadable as beautifully formatted PDFs) and highly-optimized "cold emails" for recruiters with concrete, professional next steps.
 *   **💡 Project Suggestions**: Lacking experience? The AI acts as a Senior Tech Lead to suggest 3 highly relevant side projects (including tech stacks and strategic reasoning) to bridge the gap.
 *   **🎯 Interview Prep**: Prepare for the battle. Generates behavioral, technical, and situational interview questions based specifically on your newly optimized resume.
 *   **🎯 Seamless "Apply Now" Pipeline**: Auto-searched jobs track their original URL so you can instantly submit your optimized resume via the "Apply Now" button at the end.
-*   **🗄️ Local History & Privacy**: Your data stays yours. Past optimizations and PDFs are saved directly to your local machine for easy access and re-downloading.
+*   **🗂️ Applications Board**: Every tailored resume becomes a card that moves from Saved to Applied, Interview, Offer or Closed, with notes, search and one-click PDF/DOCX downloads. Older versions' history is imported automatically.
+*   **👤 Career Profile**: Save your full work history once and start each application from it, without uploading your resume again. Its parsed version is reused, so each run skips the parsing step.
+*   **🗄️ Local Storage & Privacy**: There's no ResRescue server: your resume and the job description go only to Google's Gemini API. Applications, your profile and finished PDFs are saved in `Documents/ResRescue` on your computer.
 
 ## 🏗️ How It Works
 
@@ -55,7 +58,7 @@ Upload PDF ──► ATS Audit ──► Gap Analysis ──► Experience Rewri
 | **3 · Rewrite** | `experienceRewriter.js` | Reframes existing bullet points to naturally integrate missing keywords without fabricating data. |
 | **4 · Suggestions** | `projectSuggestions.js` | Acts as a Senior Tech Lead to suggest 3 high-impact portfolio projects to bridge your "hard gaps". |
 | **5 · Outreach** | `coverLetterAgent.js` | Generates a tailored cover letter and a punchy, targeted cold email for the hiring manager. |
-| **6 · Export** | `pdfGenerator.js` | Injects the optimized data into React-PDF templates to instantly render pixel-perfect resumes locally. |
+| **6 · Export** | `resumeExport.js` | Injects the optimized data into React-PDF templates (A4 or Letter) and DOCX to render the resume locally. |
 
 ## 🛠️ Technology Stack
 

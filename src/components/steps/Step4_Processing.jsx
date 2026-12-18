@@ -1,11 +1,15 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useApp } from "../../context/AppContext";
+import { useAppStore } from "../../store/appStore";
+import { useApplicationsStore } from "../../store/applicationsStore";
+import { useProfileStore, cachedParseFor } from "../../store/profileStore";
+import { useSettingsStore } from "../../store/settingsStore";
 import { useResumeOptimizer } from "../../hooks/useResumeOptimizer";
+import { applicationFromResult } from "../../utils/applications";
+import { savePdfToDocuments } from "../../utils/resumeExport";
 import { GlassCard } from "../ui/glass/GlassCard";
 import { CheckCircle2, Loader2, AlertCircle, Sparkles, Target, Zap, FileText } from "lucide-react";
 import { toast } from "sonner";
-import { getPDFBlob } from "../../utils/pdfGenerator";
 import processingGif from "../../assets/processing.gif";
 
 const WITTY_ACTIONS = [
@@ -13,7 +17,7 @@ const WITTY_ACTIONS = [
   "Sprinkling ATS magic dust...",
   "Deep-diving into your GitHub repos...",
   "Translating corporate jargon into actual skills...",
-  "Pixel-perfecting your A4 layout...",
+  "Pixel-perfecting your page layout...",
   "Brewing the perfect professional summary...",
   "Convincing the robots you're human...",
   "Drafting your personalized cover letter...",
@@ -50,7 +54,7 @@ const getAgentIcon = (name) => {
 };
 
 export function Step4_Processing() {
-  const { apiKey, jobDescription, resumeText, optimizationMode, setStep, setResult: setGlobalResult, selectedTemplate, addHistory } = useApp();
+  const setStep = useAppStore((s) => s.setStep);
   const {
     optimize,
     cancel,
@@ -71,11 +75,20 @@ export function Step4_Processing() {
   const [cardWittyIndex, setCardWittyIndex] = useState(0);
   const [discoveries, setDiscoveries] = useState([]);
 
+  // Starts (or retries) the run with the current inputs. A resume that is exactly the saved
+  // career profile reuses the profile's parse, so the parser agent doesn't run again.
+  const start = () => {
+    const { apiKey, jobDescription, resumeText, optimizationMode } = useAppStore.getState();
+    if (!apiKey || !jobDescription || !resumeText) return;
+    optimize(apiKey, jobDescription, resumeText, optimizationMode, {
+      parsedResume: cachedParseFor(useProfileStore.getState().profile, resumeText),
+      paperSize: useSettingsStore.getState().paperSize,
+    });
+  };
+
   useEffect(() => {
-    if (apiKey && jobDescription && resumeText) {
-      optimize(apiKey, jobDescription, resumeText, optimizationMode);
-    }
-  }, []);
+    start();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!isProcessing) return;
@@ -99,46 +112,43 @@ export function Step4_Processing() {
     setDiscoveries(MOCK_DISCOVERIES.slice(0, numDiscoveries));
   }, [overallProgress]);
 
+  // Finished: save the application to the board, remember the profile's parse, save the PDF into
+  // Documents (desktop app), then show the results.
+  const handledResult = useRef(null);
   useEffect(() => {
-    if (!isProcessing && result && result.finalResume) {
-      setGlobalResult(result);
-      addHistory(result);
+    if (isProcessing || !result?.finalResume || handledResult.current === result) return undefined;
+    handledResult.current = result;
+    const { jobUrl, jobDescription, resumeText, optimizationMode } = useAppStore.getState();
+    const { template, paperSize, dateStyle } = useSettingsStore.getState();
 
-      if (window.electronAPI && window.electronAPI.savePdfToDisk) {
-        const getTemplateForPDF = async () => {
-          switch (selectedTemplate) {
-            case "classic": return (await import("../../templates/TemplateClassic")).TemplateClassic;
-            case "executive": return (await import("../../templates/TemplateExecutive")).TemplateExecutive;
-            case "tech": return (await import("../../templates/TemplateTech")).TemplateTech;
-            case "creative": return (await import("../../templates/TemplateCreative")).TemplateCreative;
-            case "modern":
-            default:
-              return (await import("../../templates/TemplateModern")).TemplateModern;
-          }
-        };
+    const saved = useApplicationsStore
+      .getState()
+      .create(applicationFromResult(result, { jobUrl, jobDescription, template, mode: optimizationMode }))
+      .then((entry) => entry.id)
+      .catch((err) => {
+        toast.error(`Couldn't add this to your applications: ${err?.message || err}`);
+        return null;
+      });
 
-        (async () => {
-          try {
-            const TemplateComponent = await getTemplateForPDF();
-            const blob = await getPDFBlob(result.finalResume, TemplateComponent);
-            const arrayBuffer = await blob.arrayBuffer();
-            const nameStr = result.finalResume?.contact?.name ? result.finalResume.contact.name.replace(/[^a-zA-Z0-9]/g, "_") : "Candidate";
-            const titleStr = result.jdAnalysis?.job_title ? result.jdAnalysis.job_title.replace(/[^a-zA-Z0-9]/g, "_") : "Role";
-            const companyStr = result.jdAnalysis?.company_name ? result.jdAnalysis.company_name.replace(/[^a-zA-Z0-9]/g, "_") : "Company";
-            const fileName = `${nameStr}_${titleStr}_${companyStr}_Resume`.replace(/_+/g, "_") + ".pdf";
-            await window.electronAPI.savePdfToDisk(arrayBuffer, fileName);
-          } catch (e) {
-            console.error("Failed background PDF save:", e);
-          }
-        })();
-      }
-
-      const timer = setTimeout(() => {
-        toast.success("Optimization complete! 🎉");
-        setStep(5);
-      }, 1200);
-      return () => clearTimeout(timer);
+    if (!result.parsedFromCache && result.parsedResume) {
+      useProfileStore.getState().cacheParse(resumeText, result.parsedResume).catch(() => {});
     }
+
+    savePdfToDocuments(result.finalResume, template, { paperSize, dateStyle }, { company: result.jdAnalysis?.company_name }).catch(
+      (err) => console.error("Failed background PDF save:", err)
+    );
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const applicationId = await saved;
+      if (cancelled) return;
+      toast.success("Optimization complete! 🎉");
+      useAppStore.getState().showResults({ result, applicationId });
+    }, 1200);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [isProcessing, result]);
 
   const allDone = !isProcessing && !!result;
@@ -328,18 +338,26 @@ export function Step4_Processing() {
               <span className="text-cyan-400 font-mono font-bold">{Math.round(overallProgress)}%</span>
             </div>
             
-            <div className="h-2 w-full bg-black/20 rounded-full overflow-hidden mb-4">
+            <div
+              className="h-2 w-full bg-black/20 rounded-full overflow-hidden mb-4"
+              role="progressbar"
+              aria-label="Optimization progress"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(overallProgress)}
+            >
               <div 
                 className="h-full bg-linear-to-r from-(--accent-primary) to-cyan-400 rounded-full transition-all duration-700 ease-out"
                 style={{ width: `${overallProgress}%` }}
               />
             </div>
             <div className="flex items-center justify-between gap-3">
-              <p className="text-(--text-secondary) text-[13px]">
+              <p className="text-(--text-secondary) text-[13px]" role="status" aria-live="polite">
                 {completedCount} of {totalCount} specialists finished
               </p>
               {isProcessing && (
                 <button
+                  type="button"
                   onClick={handleCancel}
                   className="text-[12px] font-semibold text-(--text-secondary) hover:text-(--text-primary) underline underline-offset-2 transition-colors"
                 >
@@ -387,7 +405,7 @@ export function Step4_Processing() {
                 ))}
               </ul>
               {allDone && (
-                <button onClick={() => optimize(apiKey, jobDescription, resumeText, optimizationMode)} className="text-red-400 text-[12px] font-bold underline">
+                <button type="button" onClick={start} className="text-red-400 text-[12px] font-bold underline">
                   Retry Failed Optimizations
                 </button>
               )}

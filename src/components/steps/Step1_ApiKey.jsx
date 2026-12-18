@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useApp } from "../../context/AppContext";
+import { useState, useEffect, useId } from "react";
+import { useAppStore } from "../../store/appStore";
 import { validateApiKey, getApiKeyError } from "../../utils/validators";
 import { initGemini } from "../../utils/geminiClient";
 import { GlassCard } from "../ui/glass/GlassCard";
@@ -33,7 +33,10 @@ const DataStream = ({ className, direction = "right", duration = 2, delay = 0 })
 };
 
 export function Step1_ApiKey() {
-  const { apiKey, setApiKey, setStep } = useApp();
+  const apiKey = useAppStore((s) => s.apiKey);
+  const setApiKey = useAppStore((s) => s.setApiKey);
+  const setStep = useAppStore((s) => s.setStep);
+  const keyFieldId = useId();
   const [showKey, setShowKey] = useState(false);
   const [isValidating, setIsValidating] = useState(false);
   const [localKey, setLocalKey] = useState(apiKey || "");
@@ -131,7 +134,7 @@ export function Step1_ApiKey() {
                 <Shield className="w-5 h-5" />
               </div>
               <h3 className="text-(--text-primary) text-sm font-bold mb-1">Private by design</h3>
-              <p className="text-(--text-secondary) text-[11px] leading-snug">100% client-side.<br/>Your data stays with you.</p>
+              <p className="text-(--text-secondary) text-[11px] leading-snug">No ResRescue server.<br/>Your resume goes only to Gemini.</p>
             </div>
 
             <div>
@@ -293,11 +296,14 @@ export function Step1_ApiKey() {
             </div>
 
             <div className="mt-8 pl-20">
-              <label className="block text-[13px] font-semibold text-(--text-primary) mb-2">
+              <label htmlFor={keyFieldId} className="block text-[13px] font-semibold text-(--text-primary) mb-2">
                 Gemini API Key
               </label>
               <div className="relative mb-3">
                 <input
+                  id={keyFieldId}
+                  aria-invalid={Boolean(localKey && !isFormatValid)}
+                  aria-describedby={localKey && !isFormatValid && formatError ? `${keyFieldId}-error` : undefined}
                   type={showKey ? "text" : "password"}
                   value={localKey}
                   onChange={(e) => setLocalKey(e.target.value.trim())}
@@ -310,15 +316,17 @@ export function Step1_ApiKey() {
                 <button
                   type="button"
                   onClick={() => setShowKey(!showKey)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-(--text-secondary) hover:text-(--text-primary) transition-colors"
+                  aria-label={showKey ? "Hide API key" : "Show API key"}
+                  aria-pressed={showKey}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-(--text-secondary) hover:text-(--text-primary) transition-colors rounded-md focus-visible:outline-2 focus-visible:outline-(--accent-primary)"
                 >
-                  {showKey ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  {showKey ? <EyeOff className="w-5 h-5" aria-hidden="true" /> : <Eye className="w-5 h-5" aria-hidden="true" />}
                 </button>
               </div>
               
               {localKey && !isFormatValid && formatError && (
-                <p className="text-red-400 text-xs mb-3 flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5" />
+                <p id={`${keyFieldId}-error`} role="alert" className="text-red-400 text-xs mb-3 flex items-center gap-1.5">
+                  <Shield className="w-3.5 h-3.5" aria-hidden="true" />
                   {formatError}
                 </p>
               )}

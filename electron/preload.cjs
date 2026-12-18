@@ -15,10 +15,23 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onWindowBlur: (callback) => ipcRenderer.on('window-blur', callback),
   onWindowFocus: (callback) => ipcRenderer.on('window-focus', callback),
 
-  // History APIs
-  loadHistory: () => ipcRenderer.invoke('history:load'),
-  saveHistory: (data) => ipcRenderer.invoke('history:save', data),
   savePdfToDisk: (buffer, filename) => ipcRenderer.invoke('save-pdf-to-disk', { buffer, filename }),
+
+  // Job applications (tracker board): a small index plus one file per application
+  applications: {
+    list: () => ipcRenderer.invoke('applications:list'),
+    get: (id) => ipcRenderer.invoke('applications:get', id),
+    save: (record) => ipcRenderer.invoke('applications:save', record),
+    update: (id, patch) => ipcRenderer.invoke('applications:update', id, patch),
+    remove: (ids) => ipcRenderer.invoke('applications:remove', ids),
+  },
+
+  // Master career profile
+  profile: {
+    get: () => ipcRenderer.invoke('profile:get'),
+    set: (profile) => ipcRenderer.invoke('profile:set', profile),
+    clear: () => ipcRenderer.invoke('profile:clear'),
+  },
 
   // Gemini API key, stored encrypted by the main process
   apiKey: {

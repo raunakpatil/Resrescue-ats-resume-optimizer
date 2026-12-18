@@ -4,7 +4,6 @@ const path = require('path')
 const { fileURLToPath } = require('url')
 
 const MAX_PDF_BYTES = 25 * 1024 * 1024
-const MAX_HISTORY_BYTES = 50 * 1024 * 1024
 const MAX_API_KEY_LENGTH = 200
 const THEME_SOURCES = new Set(['light', 'dark', 'system'])
 const JOB_SITES = new Set(['indeed', 'linkedin', 'glassdoor', 'zip_recruiter', 'google'])
@@ -124,7 +123,6 @@ function validateScrapeConfig(config) {
 
 module.exports = {
   MAX_PDF_BYTES,
-  MAX_HISTORY_BYTES,
   isSafeExternalUrl,
   isAppUrl,
   isTrustedSender,

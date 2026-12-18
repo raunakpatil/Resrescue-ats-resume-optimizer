@@ -1,13 +1,17 @@
-import { useApp } from "./context/AppContext";
+import { useAppStore } from "./store/appStore";
+import { useApplicationsStore } from "./store/applicationsStore";
+import { useProfileStore } from "./store/profileStore";
 import { Header } from "./components/layout/Header";
 import { Step1_ApiKey } from "./components/steps/Step1_ApiKey";
 import { Step2_Inputs } from "./components/steps/Step2_Inputs";
 import { Step3_Templates } from "./components/steps/Step3_Templates";
 import { Step4_Processing } from "./components/steps/Step4_Processing";
-import { Step5_Results } from "./components/steps/Step5_Results";
+import { ResultsScreen } from "./components/results/ResultsScreen";
+import { ApplicationsScreen } from "./components/applications/ApplicationsScreen";
+import { ProfileScreen } from "./components/profile/ProfileScreen";
 import { Toaster } from "sonner";
-import { Component, useState, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Component, useEffect, useRef, useState } from "react";
+import { motion, AnimatePresence, MotionConfig, useReducedMotion } from "framer-motion";
 
 class ErrorBoundary extends Component {
   constructor(props) {
@@ -48,31 +52,46 @@ class ErrorBoundary extends Component {
 }
 
 
-function StepContent() {
-  const { currentStep } = useApp();
+const STEPS = {
+  1: Step1_ApiKey,
+  2: Step2_Inputs,
+  3: Step3_Templates,
+  4: Step4_Processing,
+  5: ResultsScreen,
+};
 
-  const stepComponents = {
-    1: Step1_ApiKey,
-    2: Step2_Inputs,
-    3: Step3_Templates,
-    4: Step4_Processing,
-    5: Step5_Results,
-  };
+function ScreenContent() {
+  const currentStep = useAppStore((s) => s.currentStep);
+  const screen = useAppStore((s) => s.screen);
+  const mainRef = useRef(null);
+  const key = screen === "wizard" ? `step-${currentStep}` : screen;
+  const Screen =
+    screen === "applications" ? ApplicationsScreen : screen === "profile" ? ProfileScreen : STEPS[currentStep] || Step1_ApiKey;
 
-  const StepComponent = stepComponents[currentStep] || Step1_ApiKey;
+  // A new screen starts at the top, and keyboard and screen-reader focus moves to it.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    window.scrollTo({ top: 0 });
+    document.body.scrollTop = 0; // the body is the scroll container in this layout
+    mainRef.current?.focus({ preventScroll: true });
+  }, [key]);
 
   return (
-    <main className="flex-1 relative overflow-hidden">
+    <main id="main" ref={mainRef} tabIndex={-1} className="flex-1 relative overflow-x-clip outline-hidden">
       <AnimatePresence mode="wait">
         <motion.div
-          key={currentStep}
+          key={key}
           initial={{ opacity: 0, y: 20, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -20, scale: 0.98 }}
           transition={{ duration: 0.5, type: "spring", bounce: 0.2 }}
           className="w-full h-full"
         >
-          <StepComponent />
+          <Screen />
         </motion.div>
       </AnimatePresence>
     </main>
@@ -80,6 +99,7 @@ function StepContent() {
 }
 
 function SeamlessVideoBackground() {
+  const reduceMotion = useReducedMotion();
   const [activeVideo, setActiveVideo] = useState(0);
   const video0Ref = useRef(null);
   const video1Ref = useRef(null);
@@ -106,9 +126,10 @@ function SeamlessVideoBackground() {
         onTimeUpdate={() => handleTimeUpdate(0)}
         className="video-bg"
         style={{ transition: "opacity 2s ease-in-out", opacity: activeVideo === 0 ? 1 : 0 }}
-        autoPlay
+        autoPlay={!reduceMotion}
         muted
         playsInline
+        aria-hidden="true"
       >
         <source src="./bg-video.mp4" type="video/mp4" />
       </video>
@@ -119,6 +140,7 @@ function SeamlessVideoBackground() {
         style={{ transition: "opacity 2s ease-in-out", opacity: activeVideo === 1 ? 1 : 0 }}
         muted
         playsInline
+        aria-hidden="true"
       >
         <source src="./bg-video.mp4" type="video/mp4" />
       </video>
@@ -127,8 +149,25 @@ function SeamlessVideoBackground() {
 }
 
 export default function App() {
+  const keyStorage = useAppStore((s) => s.keyStorage);
+
+  // Load the saved API key, applications and profile once at startup
+  useEffect(() => {
+    useAppStore.getState().loadApiKey();
+    useApplicationsStore.getState().load();
+    useProfileStore.getState().load();
+  }, []);
+
   return (
     <ErrorBoundary>
+      {/* Animations follow the system's "reduce motion" setting */}
+      <MotionConfig reducedMotion="user">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-100 focus:rounded-lg focus:bg-(--accent-primary) focus:px-4 focus:py-2 focus:text-white"
+      >
+        Skip to main content
+      </a>
       {/* Video Background */}
       <SeamlessVideoBackground />
       <div className="video-bg-overlay"></div>
@@ -151,8 +190,13 @@ export default function App() {
           }}
           richColors
         />
-        <Header />
-        <StepContent />
+        {/* Wait for the saved API key (a few ms over IPC) so the first screen shows it */}
+        {keyStorage !== "pending" && (
+          <>
+            <Header />
+            <ScreenContent />
+          </>
+        )}
         {/* Footer */}
         <footer className="border-t border-white/5 py-6 px-4 text-center">
           <a href="https://github.com/raunakpatil" target="_blank" rel="noopener noreferrer" className="inline-block text-[14px] text-text-secondary mb-3 font-semibold hover:text-(--text-primary) transition-colors group">
@@ -160,13 +204,14 @@ export default function App() {
           </a>
           <div className="text-center text-(--text-secondary) text-[11px] flex flex-col items-center gap-2">
             <div className="flex items-center gap-3 text-[10px] text-(--text-tertiary) bg-white/5 px-4 py-2 rounded-full border border-white/10">
-              <span>· 100% Client-side Processing</span>
-              <span>· Your data never leaves your computer</span>
+              <span>· Runs on your computer</span>
+              <span>· Your resume goes only to Google's Gemini API</span>
               <span>· Built with care for lazy jobseekers</span>
             </div>
           </div>
         </footer>
       </div>
+      </MotionConfig>
     </ErrorBoundary>
   );
 }

@@ -1,4 +1,5 @@
 import "./pdfSetup";
+import { skillCategories } from "../utils/keywordMatcher";
 import {
   Document,
   Page,
@@ -7,37 +8,29 @@ import {
   StyleSheet,
   Font,
 } from "@react-pdf/renderer";
-import font_playfair_400 from "../assets/fonts/playfairdisplay_400.ttf";
-import font_lato_400 from "../assets/fonts/lato_400.ttf";
-import font_lato_700 from "../assets/fonts/lato_700.ttf";
+
+// TrueType files (OFL) from Google Fonts, through the @expo-google-fonts packages
+import playfair400 from "@expo-google-fonts/playfair-display/400Regular/PlayfairDisplay_400Regular.ttf";
+import playfair700 from "@expo-google-fonts/playfair-display/700Bold/PlayfairDisplay_700Bold.ttf";
+import lato400 from "../assets/fonts/lato_400.ttf";
+import lato700 from "../assets/fonts/lato_700.ttf";
 
 Font.register({
   family: "Playfair",
   fonts: [
-    {
-      src: font_playfair_400,
-      fontWeight: 400,
-    },
-    {
-      src: font_playfair_400,
-      fontWeight: 700,
-    },
+    { src: playfair400, fontWeight: 400 },
+    { src: playfair700, fontWeight: 700 },
   ],
 });
 
 Font.register({
   family: "Lato",
   fonts: [
-    {
-      src: font_lato_400,
-      fontWeight: 400,
-    },
-    {
-      src: font_lato_400,
-      fontWeight: 700,
-    },
+    { src: lato400, fontWeight: 400 },
+    { src: lato700, fontWeight: 700 },
   ],
 });
+
 
 const CHARCOAL = "#1e2329";
 const GOLD = "#d97706";
@@ -204,7 +197,7 @@ const styles = StyleSheet.create({
 
 function SkillsSection({ skills }) {
   if (!skills) return null;
-  const cats = Array.isArray(skills) ? skills : skills.categories || [];
+  const cats = skillCategories(skills);
   if (cats.length > 0) {
     return (
       <View>
@@ -236,14 +229,14 @@ function SkillsSection({ skills }) {
   );
 }
 
-export function TemplateExecutive({ resumeData }) {
+export function TemplateExecutive({ resumeData, paperSize = "A4" }) {
   if (!resumeData) return null;
-  const { contact = {}, summary, experience = [], skills, education = [], certifications = [] } = resumeData;
-  const currentTitle = experience[0]?.title || "";
+  const { contact = {}, summary, experience = [], skills, education = [], certifications = [], projects = [] } = resumeData;
+  const currentTitle = contact.jobTitle || experience[0]?.title || "";
 
   return (
     <Document>
-      <Page size="A4" style={styles.page}>
+      <Page size={paperSize} style={styles.page}>
         {/* Dark header band */}
         <View style={styles.headerBand}>
           <Text style={styles.name}>{contact.name || "Your Name"}</Text>
@@ -322,6 +315,7 @@ export function TemplateExecutive({ resumeData }) {
                   <Text style={styles.eduSchool}>
                     {edu.institution}{edu.graduation_year ? ` | ${edu.graduation_year}` : ""}
                   </Text>
+                  {edu.gpa ? <Text style={styles.metaText}>GPA: {edu.gpa}</Text> : null}
                 </View>
               ))}
             </View>
@@ -339,6 +333,24 @@ export function TemplateExecutive({ resumeData }) {
                     <Text style={styles.metaText}>{cert.issuer}</Text>
                   </View>
                   <Text style={styles.metaText}>{cert.date}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+
+          {/* Projects */}
+          {projects.length > 0 && (
+            <View>
+              <Text style={styles.sectionTitle}>Projects</Text>
+              <View style={styles.goldLine} />
+              {projects.map((proj, i) => (
+                <View key={i} style={{ marginBottom: 8 }}>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                    <Text style={{ fontSize: 9.5, fontWeight: 700, color: DARK }}>{proj.name}</Text>
+                    {proj.date ? <Text style={styles.metaText}>{proj.date}</Text> : null}
+                  </View>
+                  {proj.description ? <Text style={styles.summary}>{proj.description}</Text> : null}
+                  {proj.technologies?.length > 0 ? <Text style={styles.metaText}>{proj.technologies.join(", ")}</Text> : null}
                 </View>
               ))}
             </View>

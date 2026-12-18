@@ -24,13 +24,13 @@ export function ATSScoreRing({ score = 0, size = 140, strokeWidth = 10, animated
   }, [score, circumference, dashOffset, animated]);
 
   return (
-    <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
-      <svg
-        width={size}
-        height={size}
-        className="-rotate-90"
-        aria-label={`ATS Score: ${score} out of 100`}
-      >
+    <div
+      className="relative inline-flex items-center justify-center"
+      style={{ width: size, height: size }}
+      role="img"
+      aria-label={`ATS score: ${score} out of 100`}
+    >
+      <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
         {/* Background track */}
         <circle
           cx={size / 2}
@@ -58,7 +58,7 @@ export function ATSScoreRing({ score = 0, size = 140, strokeWidth = 10, animated
         />
       </svg>
       {/* Center content */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
+      <div className="absolute inset-0 flex flex-col items-center justify-center" aria-hidden="true">
         <span
           className="font-mono font-bold leading-none"
           style={{ fontSize: size * 0.22, color: config.color }}

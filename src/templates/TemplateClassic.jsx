@@ -161,7 +161,7 @@ function SkillsSection({ skills }) {
   );
 }
 
-export function TemplateClassic({ resumeData }) {
+export function TemplateClassic({ resumeData, paperSize = "A4" }) {
   if (!resumeData) return null;
   const {
     contact = {},
@@ -190,7 +190,7 @@ export function TemplateClassic({ resumeData }) {
 
   return (
     <Document>
-      <Page size="A4" style={styles.page}>
+      <Page size={paperSize} style={styles.page}>
         {/* NAME */}
         <Text style={styles.name}>{contact.name || "Your Name"}</Text>
 

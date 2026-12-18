@@ -18,7 +18,24 @@ const CHARS_PER_LINE = 90;
 const MAX_LINES = 60; // Increased to fill DOCX properly
 const MIN_LINES = 56; // Less than this = too much empty space — expand!
 
-function estimateLineCount(resume) {
+// US Letter is 50pt shorter and 17pt wider than A4: about 6% fewer lines, 3% more characters per line.
+const LETTER_HEIGHT_RATIO = 766 / 816;
+const LETTER_WIDTH_RATIO = 556 / 539;
+
+/** Line budget for one page of the given paper size ("A4" or "LETTER"). */
+export function pageBudget(paperSize = "A4") {
+  if (paperSize === "LETTER") {
+    return {
+      label: "US Letter",
+      charsPerLine: Math.round(CHARS_PER_LINE * LETTER_WIDTH_RATIO),
+      maxLines: Math.round(MAX_LINES * LETTER_HEIGHT_RATIO),
+      minLines: Math.round(MIN_LINES * LETTER_HEIGHT_RATIO),
+    };
+  }
+  return { label: "A4", charsPerLine: CHARS_PER_LINE, maxLines: MAX_LINES, minLines: MIN_LINES };
+}
+
+export function estimateLineCount(resume, charsPerLine = CHARS_PER_LINE) {
   let lines = 0;
 
   // Header block: Name + Title + spacer + contact line
@@ -26,7 +43,7 @@ function estimateLineCount(resume) {
 
   if (resume.summary) {
     lines += 1.5; // section title + border
-    lines += Math.ceil(resume.summary.length / CHARS_PER_LINE);
+    lines += Math.ceil(resume.summary.length / charsPerLine);
   }
 
   if (resume.skills) {
@@ -43,7 +60,7 @@ function estimateLineCount(resume) {
     // Each category = 1 bullet line, but long ones wrap
     skillCats.forEach(cat => {
       const text = (cat.name ? cat.name + ": " : "") + (cat.skills || []).join(", ");
-      lines += Math.ceil(text.length / CHARS_PER_LINE);
+      lines += Math.ceil(text.length / charsPerLine);
     });
   }
 
@@ -52,7 +69,7 @@ function estimateLineCount(resume) {
     resume.experience.forEach(exp => {
       lines += 1.5; // job header line + spacing
       (exp.bullets || []).forEach(b => {
-        lines += Math.ceil(b.length / CHARS_PER_LINE);
+        lines += Math.ceil(b.length / charsPerLine);
       });
     });
   }
@@ -69,7 +86,7 @@ function estimateLineCount(resume) {
     lines += 1.5;
     resume.projects.forEach(proj => {
       lines += 1.5; // title + date header
-      if (proj.description) lines += Math.ceil(proj.description.length / CHARS_PER_LINE);
+      if (proj.description) lines += Math.ceil(proj.description.length / charsPerLine);
       if (proj.technologies && proj.technologies.length > 0) lines += 1;
     });
   }
@@ -78,7 +95,7 @@ function estimateLineCount(resume) {
     lines += 1.5;
     resume.certifications.forEach(cert => {
       const text = (cert.name || "") + (cert.issuer ? " | " + cert.issuer : "");
-      lines += Math.ceil(text.length / CHARS_PER_LINE);
+      lines += Math.ceil(text.length / charsPerLine);
     });
   }
 
@@ -86,9 +103,15 @@ function estimateLineCount(resume) {
 }
 
 // lockedTerms: God mode keywords the fitter must keep (see keywordLock.js); empty in Pro mode.
-export async function fitToPage(assembledResume, jdAnalysis, githubData, { lockedTerms = [], signal } = {}) {
+export async function fitToPage(
+  assembledResume,
+  jdAnalysis,
+  githubData,
+  { lockedTerms = [], signal, paperSize = "A4" } = {}
+) {
   const lockedBlock = lockedKeywordsInstruction(lockedTerms);
-  const estimatedLines = estimateLineCount(assembledResume);
+  const { label: PAGE_LABEL, charsPerLine, maxLines: MAX_LINES, minLines: MIN_LINES } = pageBudget(paperSize);
+  const estimatedLines = estimateLineCount(assembledResume, charsPerLine);
 
   console.log(`[Page Fitter] Estimated lines: ${estimatedLines} (target: ${MIN_LINES}–${MAX_LINES})`);
 
@@ -99,7 +122,7 @@ export async function fitToPage(assembledResume, jdAnalysis, githubData, { locke
     const overflowLines = estimatedLines - MAX_LINES;
     const prompt = `
 You are a strict 1-page resume formatter. 
-The resume below is estimated to be ${estimatedLines} lines — ${overflowLines} lines too long for a single A4 page (max: ${MAX_LINES} lines).
+The resume below is estimated to be ${estimatedLines} lines — ${overflowLines} lines too long for a single ${PAGE_LABEL} page (max: ${MAX_LINES} lines).
 
 Compress it aggressively by:
 1. Condense the summary to maximum 2 tight sentences.
@@ -151,7 +174,7 @@ ${JSON.stringify(assembledResume)}
 
     const prompt = `
 You are a strict 1-page resume formatter and ATS optimizer.
-The resume below is estimated to be only ${estimatedLines} lines — ${emptyLines} lines shorter than required to perfectly fill a single A4 page (target: ${MIN_LINES}–${MAX_LINES} lines).
+The resume below is estimated to be only ${estimatedLines} lines — ${emptyLines} lines shorter than required to perfectly fill a single ${PAGE_LABEL} page (target: ${MIN_LINES}–${MAX_LINES} lines).
 
 CRITICAL TASK: You have ${emptyLines} lines of empty space. You MUST aggressively use this space to physically expand the resume by inventing highly-technical content that incorporates the following missing JD keywords to boost the ATS score:
 [ ${missingKeywordsStr} ]

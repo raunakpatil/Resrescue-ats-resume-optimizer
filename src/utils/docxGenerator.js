@@ -3,7 +3,16 @@ import {
   AlignmentType, BorderStyle, UnderlineType, TabStopType, LevelFormat
 } from "docx";
 
-export async function generateDocx(resumeData) {
+// Page sizes in DXA (twentieths of a point); margins are 0.75" left and right
+const PAGE_SIZES = {
+  A4: { width: 11906, height: 16838 },
+  LETTER: { width: 12240, height: 15840 },
+};
+const SIDE_MARGIN = 1080;
+
+export async function generateDocx(resumeData, { paperSize = "A4" } = {}) {
+  const page = PAGE_SIZES[paperSize] || PAGE_SIZES.A4;
+  const contentWidth = page.width - 2 * SIDE_MARGIN; // where right-aligned dates sit
   const {
     contact = {}, summary, experience = [],
     skills = [], education = [], projects = [], certifications = []
@@ -52,7 +61,7 @@ export async function generateDocx(resumeData) {
         new TextRun({ text: leftText, bold: true, size: 20 }),
         new TextRun({ text: `\t${dateText}`, size: 20, italics: true }),
       ],
-      tabStops: [{ type: TabStopType.RIGHT, position: 9746 }],
+      tabStops: [{ type: TabStopType.RIGHT, position: contentWidth }],
       spacing: { before: isFirst ? 40 : 80, after: 20 },
     });
 
@@ -228,15 +237,12 @@ export async function generateDocx(resumeData) {
     sections: [{
       properties: {
         page: {
-          size: {
-            width: 11906,   // A4 width in DXA
-            height: 16838,  // A4 height in DXA
-          },
+          size: page,
           margin: {
-            top: 720,     // 0.5"
-            bottom: 720,  // 0.5"
-            left: 1080,   // 0.75"
-            right: 1080,  // 0.75"
+            top: 720, // 0.5"
+            bottom: 720, // 0.5"
+            left: SIDE_MARGIN,
+            right: SIDE_MARGIN,
           },
         },
       },

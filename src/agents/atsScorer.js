@@ -118,3 +118,36 @@ export async function scoreResume(finalResume, jdAnalysis, _gapAnalysis, { basel
     review_error: reviewError,
   };
 }
+
+/**
+ * The score again for a resume the user edited after the run. Keyword and skills coverage are
+ * recomputed; the written review and its sub-scores still describe the version that was reviewed.
+ * Results scored by an older method keep their score.
+ */
+export function rescoreResume(atsScore, resume, jdAnalysis) {
+  if (!atsScore || !resume || atsScore.scoring_method !== SCORING_METHOD) return atsScore;
+  const { after, skills } = computeKeywordScores(resume, jdAnalysis);
+  if (after.score == null) return atsScore;
+  return {
+    ...atsScore,
+    overall_score: after.score,
+    ats_pass_likelihood: passLikelihood(after.score),
+    keyword_details: after.details,
+    breakdown: {
+      ...atsScore.breakdown,
+      keyword_match: {
+        score: after.score,
+        matched_keywords: after.matched,
+        missing_keywords: after.missing,
+        matched_count: after.matchedCount,
+        total: after.total,
+      },
+      skills_alignment: {
+        ...(atsScore.breakdown?.skills_alignment || {}),
+        score: skills.score,
+        matched_skills: skills.matched,
+        missing_required_skills: skills.missing,
+      },
+    },
+  };
+}

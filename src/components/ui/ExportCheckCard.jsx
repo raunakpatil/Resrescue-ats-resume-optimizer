@@ -10,7 +10,8 @@ const settle = (promise) => promise.catch((err) => ({ status: "error", error: er
  * Generates the PDF and DOCX, reads their text back the way an ATS would, and reports how many of
  * the resume's JD keywords a literal search can still find in each file.
  */
-export function ExportCheckCard({ resumeData, keywords, loadTemplate }) {
+export function ExportCheckCard({ resumeData, keywords, templateId, settings }) {
+  const { paperSize, dateStyle } = settings;
   // The JD keywords the resume shows. Each one should survive into the exported files.
   const terms = useMemo(() => analyzeCoverage(resumeData, keywords).matched, [resumeData, keywords]);
   const [run, setRun] = useState(null);
@@ -18,24 +19,30 @@ export function ExportCheckCard({ resumeData, keywords, loadTemplate }) {
   useEffect(() => {
     if (!resumeData || terms.length === 0) return undefined;
     let cancelled = false;
-    Promise.all([
-      settle(loadTemplate().then((Template) => checkPdfExport(resumeData, Template, terms))),
-      settle(checkDocxExport(resumeData, terms)),
-    ]).then(([pdf, docx]) => {
-      if (!cancelled) setRun({ resumeData, terms, pdf, docx });
-    });
+    const key = `${templateId}|${paperSize}|${dateStyle}`;
+    // Wait for a pause in editing before generating both files again
+    const timer = setTimeout(() => {
+      Promise.all([
+        settle(checkPdfExport(resumeData, templateId, { paperSize, dateStyle }, terms)),
+        settle(checkDocxExport(resumeData, { paperSize, dateStyle }, terms)),
+      ]).then(([pdf, docx]) => {
+        if (!cancelled) setRun({ resumeData, terms, key, pdf, docx });
+      });
+    }, 600);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
-  }, [resumeData, terms, loadTemplate]);
+  }, [resumeData, terms, templateId, paperSize, dateStyle]);
 
   if (!resumeData || terms.length === 0) return null;
-  const current = run && run.resumeData === resumeData && run.terms === terms ? run : null;
+  const key = `${templateId}|${paperSize}|${dateStyle}`;
+  const current = run && run.resumeData === resumeData && run.terms === terms && run.key === key ? run : null;
 
   return (
-    <GlassCard className="p-4">
+    <GlassCard className="p-4" hoverEffect={false}>
       <p className="section-label mb-3">Export Check</p>
-      <div className="space-y-2.5">
+      <div className="space-y-2.5" aria-live="polite">
         <ExportRow label="PDF" result={current?.pdf} />
         <ExportRow label="DOCX" result={current?.docx} />
       </div>
@@ -53,21 +60,21 @@ function ExportRow({ label, result }) {
   let tone = "text-(--text-secondary)";
 
   if (!result) {
-    icon = <Loader2 className="w-4 h-4 animate-spin text-(--text-secondary)" />;
+    icon = <Loader2 className="w-4 h-4 animate-spin text-(--text-secondary)" aria-hidden="true" />;
     text = "Checking…";
   } else if (result.status === "unavailable") {
-    icon = <Monitor className="w-4 h-4 text-(--text-secondary)" />;
+    icon = <Monitor className="w-4 h-4 text-(--text-secondary)" aria-hidden="true" />;
     text = "Checked in the desktop app";
   } else if (result.status === "error") {
-    icon = <AlertTriangle className="w-4 h-4 text-warning" />;
+    icon = <AlertTriangle className="w-4 h-4 text-warning" aria-hidden="true" />;
     text = "Couldn't check this file";
     tone = "text-warning";
   } else {
     const allReadable = result.unreadable.length === 0;
     icon = allReadable ? (
-      <CheckCircle2 className="w-4 h-4 text-success" />
+      <CheckCircle2 className="w-4 h-4 text-success" aria-hidden="true" />
     ) : (
-      <AlertTriangle className="w-4 h-4 text-warning" />
+      <AlertTriangle className="w-4 h-4 text-warning" aria-hidden="true" />
     );
     text = `${result.readable.length}/${result.total} keywords readable`;
     tone = allReadable ? "text-success" : "text-warning";

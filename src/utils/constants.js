@@ -1,15 +1,3 @@
-export const TEMPLATES = [
-  {
-    id: "classic",
-    name: "Classic Professional",
-    bestFor: "Finance, Law, Government",
-    atsScore: 99,
-    description: "Traditional single-column layout. Maximum ATS compatibility.",
-    colors: { primary: "#1a3a5c", accent: "#1a3a5c", bg: "#ffffff" },
-    icon: "🏛️",
-  }
-];
-
 export const AGENTS = [
   {
     id: "jdAnalyzer",
