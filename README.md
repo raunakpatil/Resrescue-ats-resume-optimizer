@@ -1,4 +1,4 @@
-# 🚀 Raunak's ResRescue (ATS Resume Optimizer) v2.0.0
+# 🚀 Raunak's ResRescue (ATS Resume Optimizer) v2.0.1
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 ![Build Status](https://img.shields.io/github/actions/workflow/status/raunakpatil/Resrescue-ats-resume-optimizer/ci.yml)
@@ -14,7 +14,7 @@ Welcome to **Raunak's ResRescue**, a free resume optimizer that tailors your res
 | | |
 |---|---|
 | 🌐 **Web version** | Open **[raunakpatil.com/resrescue](https://raunakpatil.com/resrescue/)**. Nothing to install. |
-| 🪟 **Windows app** | Download `Raunaks-ResRescue-Setup-2.0.0.exe` from the **[latest release](https://github.com/raunakpatil/Resrescue-ats-resume-optimizer/releases/latest)**. Adds job board search and saves everything in your Documents folder. |
+| 🪟 **Windows app** | Download `Raunaks-ResRescue-Setup-2.0.1.exe` from the **[latest release](https://github.com/raunakpatil/Resrescue-ats-resume-optimizer/releases/latest)**. Adds job board search and saves everything in your Documents folder. |
 
 Both need a free Gemini API key from [Google AI Studio](https://aistudio.google.com).
 
@@ -29,6 +29,7 @@ Both need a free Gemini API key from [Google AI Studio](https://aistudio.google.
 *   **🌐 Web Version**: the same app in the browser at [raunakpatil.com/resrescue](https://raunakpatil.com/resrescue/).
 *   **🔒 Safer Desktop App**: your API key is stored encrypted, the window is locked down with a Content Security Policy, and every request from the window is checked.
 *   **🧰 Up to Date**: Electron 45, React 19, Vite 8, Tailwind CSS 4 and pdf.js 6.
+*   **🩹 v2.0.1 Layout Fixes**: the line under your name in Classic no longer runs through it, and bullets and contact lines print cleanly in every template.
 
 ## 📸 Application Showcase
 
