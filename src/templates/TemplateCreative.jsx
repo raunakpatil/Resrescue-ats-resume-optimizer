@@ -154,10 +154,10 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   bulletDot: {
-    fontSize: 11,
+    fontSize: 9,
     color: PLUM,
     marginRight: 5,
-    lineHeight: 1.2,
+    lineHeight: 1.5, // same line as the bullet text, so the dot sits on its first line
   },
   bulletText: {
     fontSize: 9,
@@ -337,7 +337,7 @@ export function TemplateCreative({ resumeData, paperSize = "A4" }) {
                   </Text>
                   {(exp.bullets || []).map((bullet, j) => (
                     <View key={j} style={styles.bullet}>
-                      <Text style={styles.bulletDot}>·</Text>
+                      <Text style={styles.bulletDot}>•</Text>
                       <Text style={styles.bulletText}>{bullet}</Text>
                     </View>
                   ))}

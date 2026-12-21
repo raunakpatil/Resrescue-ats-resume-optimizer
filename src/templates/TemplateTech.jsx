@@ -321,11 +321,11 @@ export function TemplateTech({ resumeData, paperSize = "A4" }) {
             {currentTitle && (
               <Text style={styles.currentTitle}>// {currentTitle.toLowerCase()}</Text>
             )}
-            {contact.email ? <Text style={styles.contactItem}>✉ {contact.email}</Text> : null}
-            {contact.phone ? <Text style={styles.contactItem}>☎ {contact.phone}</Text> : null}
-            {contact.location ? <Text style={styles.contactItem}>⌖ {contact.location}</Text> : null}
-            {contact.linkedin ? <Text style={styles.contactItem}>⊞ {contact.linkedin}</Text> : null}
-            {contact.github ? <Text style={styles.contactItem}>⎇ {contact.github}</Text> : null}
+            {contact.email ? <Text style={styles.contactItem}>{contact.email}</Text> : null}
+            {contact.phone ? <Text style={styles.contactItem}>{contact.phone}</Text> : null}
+            {contact.location ? <Text style={styles.contactItem}>{contact.location}</Text> : null}
+            {contact.linkedin ? <Text style={styles.contactItem}>{contact.linkedin}</Text> : null}
+            {contact.github ? <Text style={styles.contactItem}>{contact.github}</Text> : null}
           </View>
           <View style={styles.headerRight}>
             <HeaderSkills skills={skills} />

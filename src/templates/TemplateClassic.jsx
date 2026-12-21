@@ -10,13 +10,18 @@ import {
 const COLOR_DARK = "#1B1D1E";
 const COLOR_BLACK = "#000000";
 
+// react-pdf 4 turns a line height into points before passing it down, so a line height set on the
+// page (1.25 x 9.5pt) would give the 20pt name a 12pt line and draw its rule through the letters.
+// Each text style sets its own instead: 1.25 times its own font size.
+const LINE = 1.25;
+
 const styles = StyleSheet.create({
   page: {
     paddingBottom: 10,
     padding: "16 28",
     fontFamily: "Helvetica",
     fontSize: 9.5,
-    lineHeight: 1.25,
+    lineHeight: LINE,
     backgroundColor: "#ffffff",
     color: COLOR_BLACK,
   },
@@ -31,6 +36,7 @@ const styles = StyleSheet.create({
     borderBottomStyle: "solid",
     paddingBottom: 2,
     marginBottom: 3,
+    lineHeight: LINE,
   },
   jobTitle: {
     fontSize: 9.5,
@@ -42,12 +48,14 @@ const styles = StyleSheet.create({
     borderBottomStyle: "solid",
     paddingBottom: 2,
     marginBottom: 2,
+    lineHeight: LINE,
   },
   contactText: {
     fontSize: 9,
     color: COLOR_BLACK,
     textAlign: "center",
     marginBottom: 1,
+    lineHeight: LINE,
   },
   sectionTitle: {
     fontFamily: "Helvetica-Bold",
@@ -61,10 +69,12 @@ const styles = StyleSheet.create({
     borderBottomColor: COLOR_DARK,
     borderBottomStyle: "solid",
     paddingBottom: 1.5,
+    lineHeight: LINE,
   },
   body: {
     fontSize: 10,
     marginTop: 1,
+    lineHeight: LINE,
   },
   // Each bullet is a row: dot + text
   bulletRow: {
@@ -76,15 +86,18 @@ const styles = StyleSheet.create({
     fontSize: 10,
     width: 10,
     fontFamily: "Helvetica",
+    lineHeight: LINE,
   },
   bulletText: {
     fontSize: 10,
     flex: 1,
     fontFamily: "Helvetica",
+    lineHeight: LINE,
   },
   bulletBoldText: {
     fontSize: 10,
     fontFamily: "Helvetica-Bold",
+    lineHeight: LINE,
   },
   // Entry header: bold title + pipe-separated rest on same line
   entryHeaderRow: {
@@ -96,11 +109,13 @@ const styles = StyleSheet.create({
   entryTitle: {
     fontSize: 10,
     fontFamily: "Helvetica-Bold",
+    lineHeight: LINE,
   },
   entryMeta: {
     fontSize: 10,
     fontFamily: "Helvetica",
     color: COLOR_DARK,
+    lineHeight: LINE,
   },
   projDateRow: {
     flexDirection: "row",
@@ -111,11 +126,13 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     fontFamily: "Helvetica",
     color: COLOR_DARK,
+    lineHeight: LINE,
   },
   projTitle: {
     fontSize: 10,
     fontFamily: "Helvetica-Bold",
     marginBottom: 1,
+    lineHeight: LINE,
   },
 });
 
@@ -228,10 +245,10 @@ export function TemplateClassic({ resumeData, paperSize = "A4" }) {
                 <View key={i}>
                   {/* Entry header: title | company | location        [Dates] */}
                   <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 5, marginBottom: 1 }}>
-                    <View style={{ flexDirection: "row", flexWrap: "wrap", flex: 1, paddingRight: 10 }}>
-                      <Text style={styles.entryTitle}>{exp.title}</Text>
-                      {companyLoc ? <Text style={styles.entryMeta}>{" | "}{companyLoc}</Text> : null}
-                    </View>
+                    <Text style={[styles.entryTitle, { flex: 1, paddingRight: 10 }]}>
+                      {exp.title}
+                      {companyLoc ? <Text style={styles.entryMeta}>{` | ${companyLoc}`}</Text> : null}
+                    </Text>
                     <Text style={styles.entryMeta}>{dateText}</Text>
                   </View>
                   {/* Bullets */}
